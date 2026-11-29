@@ -19,3 +19,12 @@ Reguły uwagi: aktywny bloker, proponowana decyzja, aktywna praca powiązana z z
 Typy konfliktu, nieaktualnego dokumentu i błędu integracji są częścią modelu, lecz nie generują fikcyjnych zgłoszeń: obecny system nie ma kanonicznych rekordów dokumentów ani wykonanych integracji. Nie dodano integracji ani AI.
 
 Widoki: `/uwaga` — „Wymaga uwagi”; sekcja „Stan teraz” na projekcie, oddzielona od historii i formularza punktu powrotu. Ostatnie zaakceptowane zmiany wynikają z ostatnich DomainEvents i prowadzą do korekt.
+
+## Sprawdź stan projektu (P3 / I1)
+
+Sekcja „Sprawdź stan projektu” na karcie projektu (`/projekty/:projektId`, pod „Stan teraz”) składa raport z danych już zapisanych w aplikacji: obrazu projektu (blokery, pytania, praca, uwaga, następny krok) oraz ostatniej obserwacji każdego powiązanego repozytorium (gałąź, SHA, źródło, weryfikacja, ostatni status workflow, jeśli został pobrany). Logika jest czystą funkcją `zbudujRaportStanuProjektu` (`domain/raportStanuProjektu.ts`): bez zapisu, bez sieci, bez zmiany wersji IndexedDB i formatu kopii.
+
+- **Wiek danych.** Obserwacja starsza niż 24 godziny albo jej brak jest oznaczona jako nieaktualna (ta sama granica co status połączenia GitHub). Braki w danych są wypisane, a nie uzupełniane domysłem.
+- **Sieć tylko na żądanie.** Przycisk „Odśwież z GitHub: …” uruchamia istniejącą synchronizację (publiczny odczyt REST, wspólna instancja `infrastructure/synchronizacjaGitHubWspolna.ts`); raport nie odczytuje GitHub sam. Wynik i ewentualny błąd zapisują się tak jak przy synchronizacji na stronie repozytoriów.
+- **Polecenie dla agenta.** „Kopiuj polecenie audytu” daje tekst `/audyt-repo` z nazwą projektu, nazwą i adresem repozytorium, ostatnim znanym SHA oraz czasem obserwacji. Nie zawiera notatek repozytorium ani treści wpisów. Aplikacja go nie uruchamia; wklejasz je w Claude Code.
+- **Granice.** Status CI opisuje tylko dane uruchomienie workflow i nie dowodzi poprawności ani wdrożenia. Raport nie jest zatwierdzeniem zmian domenowych.

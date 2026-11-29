@@ -8,11 +8,14 @@ import { FormularzProjektu } from '../features/projekty/FormularzProjektu';
 import { FormularzPunktuPowrotu } from '../features/projekty/FormularzPunktuPowrotu';
 import { formatujDate } from '../shared/formatujDate';
 import type { ObrazProjektu } from '../domain/stanProjektu';
+import type { DaneKopii } from '../domain/kopieZapasowe';
+import type { OperacjaRepozytorium } from '../domain/kontekstRepozytorium';
+import { SprawdzStanProjektu } from '../features/projekty/SprawdzStanProjektu';
 import { StanTeraz } from './WymagaUwagi';
 import { EtykietaStatusu, PrzyciskAkcji } from '../shared/Komponenty';
 
-export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje, wykonajRealizacje, obrazyProjektow }: {
-  obrazyProjektow: ObrazProjektu[];
+export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje, wykonajRealizacje, obrazyProjektow, dane, wykonajRepozytorium }: {
+  obrazyProjektow: ObrazProjektu[]; dane: DaneKopii; wykonajRepozytorium: (operacja: OperacjaRepozytorium) => Promise<void>;
   realizacja: StanRealizacji; decyzje: Decyzja[]; wykonajRealizacje: (operacja: OperacjaRealizacji) => Promise<void>;
   projekty: ModelProjektu[];
   zdarzenia: ZdarzenieAktywnosci[];
@@ -53,6 +56,7 @@ export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje
     <p>Ostatnia aktywność: {formatujDate(projekt.ostatniaAktywnosc)}</p>
     <small>Utworzono: {formatujDate(projekt.utworzono)} · Zaktualizowano: {formatujDate(projekt.zaktualizowano)}</small>
     {obraz && <StanTeraz migawka={obraz.migawka} uwaga={obraz.uwaga} />}
+    <SprawdzStanProjektu projekt={projekt} dane={dane} obraz={obraz} wykonaj={wykonajRepozytorium} />
     <section className="punkt-powrotu" aria-labelledby="pamiec-projektu">
       <h2 id="pamiec-projektu">Gdzie skończyłem?</h2>
       <h3>Ostatnio robiłem</h3><p className="surowy-wpis">{projekt.ostatnioPracowanoNad || 'Nie uzupełniono.'}</p>

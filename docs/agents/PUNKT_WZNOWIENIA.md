@@ -3,24 +3,23 @@
 Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu`. Historię ma Git.
 
 ## Data i SHA
-2026-11-21, gałąź `claude/agenci-i-skille-01` od `origin/main` `b9e4e24`. Commit `3ddf067` lokalny, niewypchnięty (gałąź 1 przed `origin/main`).
+2026-11-29. Gałąź `claude/p3-sprawdz-stan-01` od `origin/main` `c48e720`. Zmiany P3 w drzewie roboczym, **niezacommitowane**.
 
 ## Gdzie jesteśmy
-Wdrożono pierwszy etap systemu agentów: `CLAUDE.md`, `.claude/settings.json`, strażnik poleceń, 5 subagentów, 6 skilli, dokumenty w `docs/agents/`.
+- Agenci i skille Claude Code (P2) są na `origin/main` (`3ddf067`, utwardzenie `c48e720`; sprawdzone `git ls-remote`).
+- P3 „Sprawdź stan projektu” zaimplementowane lokalnie: sekcja na karcie projektu, raport z danych lokalnych, „Odśwież z GitHub” po kliknięciu, kopiowane polecenie `/audyt-repo`. Opis: [PROJECT_SNAPSHOT](../v2/PROJECT_SNAPSHOT.md).
 
-## Zweryfikowane (z dowodem)
-- Kontrole jakości Centrum na drzewie równym `main`: lint, typecheck, test (web 298), build — exit 0.
-- Strażnik poleceń: `node --test .claude/hooks/straznik-polecen.test.mjs` — wynik w [EWALUACJE](EWALUACJE.md).
-- UX/A0 jest już na `main` (PR #1).
+## Zweryfikowane (2026-11-29, drzewo robocze)
+lint, typecheck, build — exit 0; test: 308/308 (30 plików), w tym 6 testów domeny i 4 testy UI P3. Błąd po drodze: pierwszy pełny przebieg miał 3 testy padające (limit 1 s `findBy` pod obciążeniem po dociągnięciu klienta GitHub do karty projektu); naprawione importem dynamicznym przy kliknięciu.
 
 ## Niezweryfikowane
-Zachowanie agentów w sesjach interaktywnych poza próbami w [EWALUACJE](EWALUACJE.md); działanie hooków frontmatter po zaufaniu folderowi w UI; Windows poza tym komputerem; Claude Code Cloud.
+Wygląd i obsługa w przeglądarce (brak próby ręcznej); zdalne CI; E5 (headless) i E6 (menu `/`) agentów; pomiar kosztu tokenów.
 
 ## Decyzje użytkownika
-Brak zgody na `commit`, `push`, `merge` — nie udzielono.
+P3: karta projektu, raport + prompt, dane lokalne + odświeżenie GitHub, poprawa dokumentów. Brak zgody na `commit`, `push`, `merge` w tym etapie.
 
 ## Otwarte pytania
-Patrz „Lista decyzji dla człowieka” w [ROADMAPA](ROADMAPA_EKOSYSTEMU.md).
+[ROADMAPA](ROADMAPA_EKOSYSTEMU.md), „Lista decyzji dla człowieka”. Odłożone: router modeli i nakładu, równoległe zadania z weryfikacją krzyżową, silnik decyzji Jev (niezweryfikowany).
 
 ## Następny krok (propozycja)
-Przegląd i zatwierdzenie commita; potem P3/I1 („Sprawdź stan projektu”, tylko odczyt) lub C0 dla Copilota.
+Przegląd P3, zgoda na commit i PR do `main`; potem C0 (stack Copilota, kryteria mentora) albo P5 (Stage Gates).
