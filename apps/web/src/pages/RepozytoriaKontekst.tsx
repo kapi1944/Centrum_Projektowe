@@ -1,5 +1,4 @@
-import { utworzCzytnikGitHub } from '../infrastructure/githubApi';
-import { utworzSynchronizacjeRepozytorium } from '../application/synchronizujRepozytorium';
+import { synchronizujRepozytorium as synchronizuj } from '../infrastructure/synchronizacjaGitHubWspolna';
 import { statusPolaczenia, statusyGitHub, type ZakresGitHub } from '../domain/synchronizacjaGitHub';
 import { PanelInteligencjiGitHub } from './PanelInteligencjiGitHub';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -9,8 +8,6 @@ import { rodzajeRepozytorium, dostawcyRepozytorium, stanyWeryfikacji, zrodlaObse
 import { generujPakietKontekstu, dostepneKorekty, eksportujMarkdown, eksportujJson, type PakietKontekstu, type WyborKontekstu } from '../domain/pakietKontekstu';
 import { wyliczStanProjektu } from '../domain/stanProjektu';
 import { formatujDate } from '../shared/formatujDate';
-
-const synchronizuj = utworzSynchronizacjeRepozytorium(utworzCzytnikGitHub());
 
 type Zapisz = (operacja: OperacjaRepozytorium) => Promise<void>;
 export function RepozytoriaKontekst({ dane, wykonaj }: { dane: DaneKopii; wykonaj: Zapisz }) {
