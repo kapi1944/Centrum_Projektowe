@@ -19,12 +19,12 @@ Stan: 2026-11-21. Legenda: ✅ zaimplementowane i sprawdzone · 🔵 w trakcie �
 ```mermaid
 flowchart TD
     M0[✅ M0 UX/A0 na main] --> P2[✅ P2 agenci i skille Claude Code<br/>na main; E5/E6 do wykonania]
-    P2 --> P3[🔵 P3 Centrum: 'Sprawdź stan projektu' I1<br/>karta projektu: raport + polecenie /audyt-repo, gałąź claude/p3-sprawdz-stan-01]
+    P2 --> P3[✅ P3 Centrum: 'Sprawdź stan projektu' I1<br/>na main (PR 2): karta projektu, raport + polecenie /audyt-repo]
     P2 --> C0[🟠 C0 Copilot: decyzja o stacku i odzyskanie kryteriów mentora]
     C0 --> C1[⚪ C1 katalog produktów + zapis + eksport/backup]
     C1 --> C2[⚪ C2 ocena 6 kryteriów + ręczny TOP 10]
     C2 --> C3[⚪ C3 raport 10 URL AliExpress + szkic wiadomości]
-    P3 --> P5[⚪ P5 Centrum: plan jako dane, Stage Gates A1+A4]
+    P3 --> P5[🔵 P5 Centrum: plan jako dane, Stage Gates<br/>rdzeń logiki gotowy lokalnie; zapis, UI, A1, A3 później]
     P5 --> P7[⚪ P7 pojedynczy etap przez agent host A3,A5,A6,A8]
     C3 --> P6[⚪ P6 Copilot: źródła rynku, studio scenariuszy C4–C8]
     P5 --> P8[⚪ P8 kontrakt Centrum↔Copilot↔Ogarniacz]
@@ -38,10 +38,10 @@ Zależności kluczowe: C0→C3 **nie czeka** na P5–P7 (MVP Copilota nie zależ
 | ID | Cel | Najmniejsze użyteczne wdrożenie | Kryterium odbioru | Decyzja człowieka |
 | --- | --- | --- | --- | --- |
 | P2 | własny system agentów | 5 agentów, 6 skilli, strażnik, testy | ✅ na `main`; strażnik, testy i E4–E4e ✅; E5 (headless) i E6 (menu `/`) do wykonania | uruchomienie E5–E6 |
-| P3 / I1 | jeden przycisk „Sprawdź stan projektu” | 🔵 sekcja na karcie projektu: raport z danych lokalnych (wiek obserwacji, braki), opcjonalne „Odśwież z GitHub” po kliknięciu, kopiowane polecenie `/audyt-repo` | brak zapisu domeny, oznaczenie wieku danych, testy domeny i UI | ✅ rozstrzygnięte 2026-11-29: karta projektu, raport + prompt, dane lokalne + odświeżenie GitHub |
+| P3 / I1 | jeden przycisk „Sprawdź stan projektu” | ✅ na `main` (PR 2, `ee67f1e`): sekcja na karcie projektu: raport z danych lokalnych (wiek obserwacji, braki), opcjonalne „Odśwież z GitHub” po kliknięciu, kopiowane polecenie `/audyt-repo` | brak zapisu domeny, oznaczenie wieku danych, testy domeny i UI | ✅ rozstrzygnięte 2026-11-29: karta projektu, raport + prompt, dane lokalne + odświeżenie GitHub |
 | C0 | Copilot: fundament | audyt lokalny=zdalny ✅; **wybór stacku**; odzyskanie 22 kryteriów | zapisana decyzja (ADR lub dokument) | 🟠 stack i źródło kryteriów |
 | C1–C3 | Copilot: zadanie mentora | 50 produktów → TOP 10 → raport 10 URL | `AKCEPTACJA.md` + E2E (restart, duplikaty, dokładnie 10, polskie znaki, backup) | zatwierdzenie TOP 10 zawsze ręczne |
-| P5 | Stage Gates | A1 + A4: wersjonowany plan, bramki PASS/FAIL/BLOCKED | stary SHA/cancelled/brak dowodu ≠ PASS | zgoda na kontrakt |
+| P5 | Stage Gates | 🔵 rdzeń A4: model planu, walidator, 4 bramki (Zakres, Jakość, Odbiór, Publikacja), dowody ręczne; bez zapisu i UI — [STAGE_GATES](../v2/STAGE_GATES.md) | stary SHA/cancelled/brak dowodu ≠ PASS (testy) | ✅ rozstrzygnięte 2026-11-29: tylko użytkownik zatwierdza; zapis i UI osobno |
 | P7 | wykonanie etapu z aplikacji | A3,A5,A6,A8 po porównaniu SDK/MCP | audyt → plan → zgoda → patch → CI → odbiór | zakres autonomii (domyślnie odczyt + zatwierdzone pliki) |
 | P6, P8 | rynek/studio; integracje | po MVP | wg `AKCEPTACJA.md` Copilota | źródła i konta autoryzowane |
 
