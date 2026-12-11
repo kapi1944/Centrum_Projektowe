@@ -13,6 +13,15 @@ npm run dev
 
 Zachowaj dotychczasowy protokół, host i port aplikacji. Inny origin oznacza osobną bazę przeglądarki. Hosting statyczny musi przekierowywać trasy, np. `/inbox`, do `index.html`.
 
+### Uruchomienie jednym kliknięciem (Windows)
+
+Bez konsoli i bez instalatorów: dwuklik w `uruchom\Centrum.vbs` (lub w skrót z Pulpitu) uruchamia aplikację pod tym samym adresem `http://localhost:5173`, więc dane IndexedDB zostają. Przy każdym starcie launcher sprawdza, czy kod jest nowszy od zbudowanej wersji, i sam buduje ją ponownie. Pierwszy start wykonuje `npm ci`. Błędy pokazuje okienko, a szczegóły trafiają do `uruchom\centrum.log`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1             # skrót na Pulpicie
+powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1 -Autostart  # + serwer startuje po zalogowaniu
+```
+
 ## Bieżący zakres
 
 - Start z przeglądem wszystkich projektów od pierwszego otwarcia, wyszukiwaniem, filtrami, aktualnym etapem, następnym krokiem, blokadami i skrótem GitHub na kafelku. Zachowano metryki, kontynuację pracy, uwagi, oś czasu i szybkie działania.
