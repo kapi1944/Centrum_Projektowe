@@ -11,3 +11,7 @@ coverage/
 # Lokalne raporty R0 i ich archiwa
 /audyt-R0-*/
 /audyt-R0-*.zip
+
+# Dzienniki launchera
+/uruchom/*.log
+/uruchom/*.log.*
