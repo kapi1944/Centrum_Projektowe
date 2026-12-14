@@ -15,7 +15,7 @@ Zachowaj dotychczasowy protokół, host i port aplikacji. Inny origin oznacza os
 
 ### Uruchomienie jednym kliknięciem (Windows)
 
-Bez konsoli i bez instalatorów: dwuklik w `uruchom\Centrum.vbs` (lub w skrót z Pulpitu) uruchamia aplikację pod tym samym adresem `http://localhost:5173`, więc dane IndexedDB zostają. Przy każdym starcie launcher sprawdza, czy kod jest nowszy od zbudowanej wersji, i sam buduje ją ponownie. Pierwszy start wykonuje `npm ci`. Błędy pokazuje okienko, a szczegóły trafiają do `uruchom\centrum.log`.
+Bez konsoli i bez instalatorów: dwuklik w `uruchom\Centrum.vbs` (lub w skrót z Pulpitu) uruchamia aplikację pod adresem `http://127.0.0.1:5173` (ten sam origin, w którym są dane IndexedDB), więc dane zostają. Przy każdym starcie launcher sprawdza, czy kod jest nowszy od zbudowanej wersji, i sam buduje ją ponownie. Pierwszy start wykonuje `npm ci`. Błędy pokazuje okienko, a szczegóły trafiają do `uruchom\centrum.log`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1             # skrót na Pulpicie
@@ -37,7 +37,7 @@ powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1 -Autostar
 
 IndexedDB **v8**, **19 magazynów**, backup **v5** z obsługą importu v1–v4. R1 nie zmienia schematu, formatu kopii ani reguł domenowych. Dane są przypisane do przeglądarki, profilu i originu. Usunięcie danych witryny usuwa także projekty i historię. Wykonuj ręczne kopie na ekranie „Dane i kopie zapasowe” (`/dane`); pliki zawierają jawne prywatne treści.
 
-Brak kont, szyfrowania, automatycznej synchronizacji między kartami i service workera. Dane projektowe są lokalne; istniejący odczyt publicznego GitHub wykonuje zapytania sieciowe na żądanie. Hub pozostaje niezależnym szkieletem health check, bez połączenia z web.
+Brak kont, szyfrowania, automatycznej synchronizacji między kartami i service workera. Dane projektowe są lokalne; istniejący odczyt publicznego GitHub wykonuje zapytania sieciowe na żądanie. Hub nie zapisuje danych i nie wysyła ich do sieci. Jego jedyna funkcja dla aplikacji to odczyt stanu lokalnych repozytoriów git (`POST /repozytorium/status`, tylko z `http://127.0.0.1:5173`); wynik nie jest zapisywany w bazie. Opis: [ADR 0008](docs/adr/0008-lokalny-odczyt-git-przez-hub.md).
 
 ## Workspaces i weryfikacja
 

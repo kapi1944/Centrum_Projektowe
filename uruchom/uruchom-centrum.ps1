@@ -1,6 +1,6 @@
 ﻿# Uruchamia Centrum Projektowe jednym kliknięciem: bez konsoli, bez instalatora.
 # Przy każdym starcie sprawdza, czy kod jest nowszy od zbudowanej wersji, i w razie potrzeby buduje ją ponownie.
-# Adres pozostaje http://localhost:5173, żeby zachować origin i dane IndexedDB.
+# Adres pozostaje http://127.0.0.1:5173, bo tam są istniejące dane IndexedDB (origin ma host, port i protokół).
 param([switch]$TylkoSerwer)
 
 $ErrorActionPreference = 'Stop'
@@ -8,7 +8,7 @@ Add-Type -AssemblyName System.Windows.Forms
 
 $korzen = Split-Path -Parent $PSScriptRoot
 $port = 5173
-$adres = "http://localhost:$port"
+$adres = "http://127.0.0.1:$port"
 $dziennik = Join-Path $PSScriptRoot 'centrum.log'
 $pakiet = '@centrum-projektowe/web'
 $indeksBudowy = Join-Path $korzen 'apps\web\dist\index.html'
@@ -22,18 +22,34 @@ function Pokaz-Blad($tekst) {
   [System.Windows.Forms.MessageBox]::Show("$tekst`n`nSzczegóły: $dziennik", 'Centrum Projektowe', 'OK', 'Error') | Out-Null
 }
 
-function Port-Nasluchuje {
-  # "localhost" może wskazywać IPv6 (::1) albo IPv4, więc sprawdzamy oba adresy.
-  foreach ($host_ in '::1', '127.0.0.1') {
+function Port-Nasluchuje($numer = $port) {
+  # Sprawdzamy dokładnie ten adres, z którego korzysta aplikacja; inny serwer na [::1] nie zajmuje go.
+  foreach ($host_ in '127.0.0.1') {
     try {
       $klient = New-Object System.Net.Sockets.TcpClient([System.Net.IPAddress]::Parse($host_).AddressFamily)
-      $wynik = $klient.BeginConnect([System.Net.IPAddress]::Parse($host_), $port, $null, $null)
+      $wynik = $klient.BeginConnect([System.Net.IPAddress]::Parse($host_), $numer, $null, $null)
       $ok = $wynik.AsyncWaitHandle.WaitOne(300) -and $klient.Connected
       $klient.Close()
       if ($ok) { return $true }
     } catch { }
   }
   return $false
+}
+
+function Uruchom-Hub {
+  # Lokalny Hub czyta wyłącznie stan repozytoriów git. Jego brak nie blokuje aplikacji; powód trafia do dziennika.
+  $portHuba = 3001
+  if (Port-Nasluchuje $portHuba) { return }
+  $startHuba = Join-Path $korzen 'apps\hub\src\start.ts'
+  if (-not (Test-Path $startHuba)) { Zapisz-Dziennik 'Brak apps\hub\src\start.ts; Hub nie wystartuje.'; return }
+  Zapisz-Dziennik "Start Huba na porcie $portHuba"
+  Start-Process -FilePath 'node' -ArgumentList "--experimental-strip-types `"$startHuba`"" -WorkingDirectory $korzen -WindowStyle Hidden `
+    -RedirectStandardOutput "$dziennik.hub.out" -RedirectStandardError "$dziennik.hub.err" | Out-Null
+  $limit = (Get-Date).AddSeconds(10)
+  while (-not (Port-Nasluchuje $portHuba)) {
+    if ((Get-Date) -gt $limit) { Zapisz-Dziennik 'Hub nie odpowiedział w 10 s; sprawdzanie lokalnej wersji będzie niedostępne.'; return }
+    Start-Sleep -Milliseconds 250
+  }
 }
 
 function Uruchom-Npm($argumenty, $opis) {
@@ -116,7 +132,7 @@ try {
     Ustaw-Stan 'Startuję serwer lokalny…'
     Zapisz-Dziennik "Start serwera na porcie $port"
     Start-Process -FilePath 'npm.cmd' `
-      -ArgumentList "exec --workspace=$pakiet -- vite preview --host localhost --port $port --strictPort" `
+      -ArgumentList "exec --workspace=$pakiet -- vite preview --host 127.0.0.1 --port $port --strictPort" `
       -WorkingDirectory $korzen -WindowStyle Hidden `
       -RedirectStandardOutput "$dziennik.serwer.out" -RedirectStandardError "$dziennik.serwer.err" | Out-Null
     $limit = (Get-Date).AddSeconds(40)
@@ -132,6 +148,7 @@ try {
   exit 1
 }
 
+Uruchom-Hub
 $okno.Close()
 
 if ($TylkoSerwer) { exit 0 }

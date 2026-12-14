@@ -8,6 +8,8 @@ import { rodzajeRepozytorium, dostawcyRepozytorium, stanyWeryfikacji, zrodlaObse
 import { generujPakietKontekstu, dostepneKorekty, eksportujMarkdown, eksportujJson, type PakietKontekstu, type WyborKontekstu } from '../domain/pakietKontekstu';
 import { wyliczStanProjektu } from '../domain/stanProjektu';
 import { formatujDate } from '../shared/formatujDate';
+import { sprawdzLokalneRepozytorium } from '../infrastructure/lokalneRepozytoriumHub';
+import { zgodnoscZGitHub, type WynikSprawdzeniaLokalnego, type ZgodnoscZGitHub } from '../domain/lokalneRepozytorium';
 
 type Zapisz = (operacja: OperacjaRepozytorium) => Promise<void>;
 export function RepozytoriaKontekst({ dane, wykonaj }: { dane: DaneKopii; wykonaj: Zapisz }) {
@@ -22,7 +24,7 @@ export function RepozytoriaKontekst({ dane, wykonaj }: { dane: DaneKopii; wykona
     <Link to={`/projekty/${projekt.id}`}>Wróć do projektu</Link>
     <h1>Repozytoria i generator kontekstu</h1>
     <label>Projekt <select value={projekt.id} onChange={(zdarzenie) => nawiguj(`/projekty/${zdarzenie.target.value}/repozytoria`)}>{dane.projekty.map((projekt) => <option key={projekt.id} value={projekt.id}>{projekt.nazwa}</option>)}</select></label>
-    <p>Obserwacje są zapisywane lokalnie. GitHub jest odczytywany po kliknięciu przycisku. Lokalna ścieżka pozostaje metadanymi. Nie zapisuj sekretów.</p>
+    <p>Obserwacje są zapisywane lokalnie. GitHub jest odczytywany po kliknięciu przycisku. Lokalna ścieżka jest metadaną; jej sprawdzenie odbywa się wyłącznie przez lokalny Hub na tym komputerze. Nie zapisuj sekretów.</p>
     <section aria-label="Repozytoria projektu"><h2>Repozytoria projektu</h2>
       <button onClick={() => { ustawNowy(true); ustawEdycje(null); }}>Dodaj repozytorium</button>
       {(nowy || edycja) && <FormularzRepozytorium key={edycja?.id ?? 'nowy'} dane={dane} projektId={projekt.id} poczatkowy={edycja} wykonaj={wykonaj} zamknij={() => { ustawNowy(false); ustawEdycje(null); }} />}
@@ -33,6 +35,7 @@ export function RepozytoriaKontekst({ dane, wykonaj }: { dane: DaneKopii; wykona
         return <article key={repo.id}><h3>{repo.nazwa}</h3>
           <p>{rodzajeRepozytorium[repo.rodzaj]} · {dostawcyRepozytorium[repo.dostawca]} · {stanyWeryfikacji[repo.weryfikacja]}</p>
           <p>{repo.adresZdalny || 'Brak zdalnego URL'} · {repo.sciezkaLokalna || 'Brak lokalnej ścieżki'}</p>
+          {repo.sciezkaLokalna && <SprawdzenieLokalne key={`${repo.id}:${repo.sciezkaLokalna}`} repo={repo} ostatnia={ostatniaMigawka(dane, repo.id)} />}
           <p>Projekty: {repo.projektIds.map((id) => dane.projekty.find((projekt) => projekt.id === id)?.nazwa).join(', ')}</p>
           <p className="surowy-wpis">{repo.notatka}</p>
           <button onClick={() => { ustawNowy(false); ustawEdycje(repo); }}>Edytuj metadane: {repo.nazwa}</button>
@@ -77,6 +80,47 @@ function SynchronizacjaGitHub({ repo, dane, projektId, wykonaj }: { repo: Polacz
     {zapis.zajety && <button onClick={() => kontroler.current?.abort()}>Anuluj sprawdzanie</button>}
     <p role="status">{zapis.komunikat}</p>
     {repo.dostawca === 'GITHUB' && <PanelInteligencjiGitHub repo={repo} dane={dane} projektId={projektId} wykonaj={wykonaj} zajety={zapis.zajety} odczytaj={uruchom} />}
+  </section>;
+}
+const opisyZgodnosci: Record<ZgodnoscZGitHub, string> = {
+  ZGODNY: 'Zgodny z ostatnią obserwacją GitHub',
+  ROZNY: 'Inny commit niż w ostatniej obserwacji GitHub',
+  INNA_GALAZ: 'Inna gałąź niż domyślna gałąź GitHub',
+  BRAK_COMMITU: 'Brak commitów w repozytorium',
+  BRAK_OBSERWACJI: 'Brak obserwacji GitHub do porównania',
+};
+// Odczyt działa przez lokalny Hub i nie zapisuje wyniku. Porównanie z origin używa referencji już obecnych w repozytorium.
+function SprawdzenieLokalne({ repo, ostatnia }: { repo: PolaczenieRepozytorium; ostatnia: MigawkaRepozytorium | undefined }) {
+  const [wynik, ustawWynik] = useState<WynikSprawdzeniaLokalnego | null>(null);
+  const [zajety, ustawZajety] = useState(false);
+  const kontroler = useRef<AbortController | null>(null);
+  useEffect(() => () => kontroler.current?.abort(), []);
+  async function sprawdz() {
+    kontroler.current = new AbortController();
+    ustawZajety(true); ustawWynik(null);
+    try {
+      ustawWynik(await sprawdzLokalneRepozytorium(repo.sciezkaLokalna!, kontroler.current.signal));
+    } catch (blad) {
+      ustawWynik({ status: 'BLAD', kod: 'BLAD_ODCZYTU', komunikat: blad instanceof Error ? blad.message : 'Nie udało się sprawdzić lokalnej wersji.' });
+    } finally {
+      ustawZajety(false);
+    }
+  }
+  return <section aria-label={`Lokalna wersja ${repo.nazwa}`}>
+    <h4>Lokalna wersja</h4>
+    <div className="akcje-wpisu"><button disabled={zajety} onClick={() => void sprawdz()}>Sprawdź lokalną wersję</button>
+      {zajety && <button onClick={() => kontroler.current?.abort()}>Anuluj sprawdzanie</button>}</div>
+    {zajety && <p role="status">Sprawdzanie lokalnej wersji…</p>}
+    {wynik && wynik.status !== 'ODCZYTANO' && <p role="alert">{wynik.komunikat}</p>}
+    {wynik?.status === 'ODCZYTANO' && <>
+      <p>Folder: <span className="surowy-wpis">{wynik.sciezka}</span></p>
+      <p>Gałąź: {wynik.galaz ?? 'odłączony HEAD'} · Commit: {wynik.commitSha ? <span title={wynik.commitSha}>{wynik.commitSha.slice(0, 8)}</span> : 'brak commitów'}</p>
+      <p>Zmiany lokalne: {wynik.zmiany === 0 ? 'brak' : `${wynik.zmiany} pozycji`} · Nieśledzone: {wynik.nieSledzone}</p>
+      <p>Origin: {wynik.upstream ? `${wynik.upstream}, przed o ${wynik.doPrzodu ?? 0}, za o ${wynik.zaZdalnym ?? 0}` : 'brak powiązanej gałęzi zdalnej'}</p>
+      <p>Adres origin: {wynik.zdalnyUrl ?? 'brak'}</p>
+      <p>Porównanie z GitHub: {opisyZgodnosci[zgodnoscZGitHub(wynik, repo.domyslnaGalaz ?? repo.github?.tozsamosc?.domyslnaGalaz, ostatnia?.commitSha)]}</p>
+      <p>Odczytano: {formatujDate(wynik.czas)}. Nie pobrano danych z sieci; aby odświeżyć origin, wykonaj `git fetch` we własnym terminalu.</p>
+    </>}
   </section>;
 }
 function OpisObserwacji({ rekord }: { rekord: MigawkaRepozytorium }) {

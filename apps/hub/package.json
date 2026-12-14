@@ -7,7 +7,7 @@
     "dev": "node --experimental-strip-types --watch src/start.ts",
     "start": "node dist/start.js",
     "build": "tsc --project tsconfig.build.json",
-    "test": "node --experimental-strip-types --test src/serwer.test.ts",
+    "test": "node --experimental-strip-types --test src/serwer.test.ts src/lokalneRepozytorium.test.ts",
     "lint": "eslint src --max-warnings 0",
     "typecheck": "tsc --noEmit"
   },

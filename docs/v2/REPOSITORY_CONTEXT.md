@@ -85,3 +85,6 @@ Odbiór dodatkowy w Edge/Chromium headless na izolowanych danych syntetycznych: 
 - Dostosowane kontrakty fixture/oczekiwania schematu w istniejących testach: `apps/web/src/app/Aplikacja.test.tsx`, `apps/web/src/domain/stanProjektu.test.ts`, `apps/web/src/infrastructure/kopieZapasowe.test.ts`, `apps/web/src/infrastructure/korekty.test.ts`, `apps/web/src/infrastructure/przebiegiAnaliz.test.ts`.
 - Bezpośrednia zależność typów SDK: `apps/web/package.json`, `package-lock.json` (bez zmiany wersji zewnętrznych bibliotek).
 - Dokumentacja: `docs/v2/REPOSITORY_CONTEXT.md`, `docs/v2/ARCHITECTURE_TARGET.md`, `docs/v2/MIGRATION_PLAN.md`, `docs/v2/COMPATIBILITY.md`, `docs/v2/CONTEXT_PACK_EXAMPLE.md`, `docs/v2/CONTEXT_PACK_EXAMPLE.json`.
+## Aktualizacja — lokalne sprawdzenie
+
+Przycisk „Sprawdź lokalną wersję” na karcie repozytorium z ustawioną ścieżką czyta przez lokalny Hub gałąź, HEAD, liczbę zmian, przesunięcie względem origin i zgodność z ostatnią obserwacją GitHub. Wynik jest tylko na ekranie: nie zmienia IndexedDB, nie tworzy dowodu i nie sprawdza sieci. Szczegóły: [ADR 0008](../adr/0008-lokalny-odczyt-git-przez-hub.md).

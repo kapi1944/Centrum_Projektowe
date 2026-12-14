@@ -15,14 +15,14 @@ Root `package.json`: `workspaces: ["apps/*", "packages/*"]`, Node `>=24 <25`, je
 | Workspace | Rzeczywisty stan |
 | --- | --- |
 | `apps/web` / `@centrum-projektowe/web` | React 19, React Router 7, Vite 8; UI, polska domena v1, use cases, IndexedDB i testy lokalne |
-| `apps/hub` / `@centrum-projektowe/hub` | Serwer Node/TypeScript: tylko `GET /health`; domyślnie `127.0.0.1:3001`, konfigurowalny `PORT` 1–65535 |
+| `apps/hub` / `@centrum-projektowe/hub` | Serwer Node/TypeScript: `GET /health` oraz `POST /repozytorium/status` (odczyt lokalnego git, tylko dla origin `127.0.0.1:5173`/`localhost:5173`); domyślnie `127.0.0.1:3001`, konfigurowalny `PORT` 1–65535 |
 | `packages/domain` | Wyłącznie deklaracje `.d.ts`: UnitOfWork i pierwsze modele v2; bez runtime, Reacta i IndexedDB |
 | `packages/contracts` | Deklaracje health oraz struktur integracji; bez walidatorów runtime |
 | `packages/integration-sdk` | Deklaracje portu dostawcy i re-eksport kontraktów; bez klienta sieciowego i adapterów |
 | `packages/ui` | Manifest i README; brak kodu, eksportów i własnych kontroli |
 | `packages/testing` | Manifest i README; brak wspólnych helperów, eksportów i własnych kontroli |
 
-Root `dev` i `preview` delegują do web, `dev:hub` uruchamia osobny Hub. `lint`, `typecheck`, `test`, `build` używają `--workspaces --if-present`: brak skryptu nie jest testem pustego pakietu. Build emituje `apps/web/dist` i `apps/hub/dist`; pakiety deklaracji wykonują tylko typecheck. Web nie łączy się z Hubem. Health zwraca `status`, wersję manifestu i czas ISO; inne metody/ścieżki mają 404. Nie potwierdza gotowości bazy ani synchronizacji.
+Root `dev` i `preview` delegują do web, `dev:hub` uruchamia osobny Hub. `lint`, `typecheck`, `test`, `build` używają `--workspaces --if-present`: brak skryptu nie jest testem pustego pakietu. Build emituje `apps/web/dist` i `apps/hub/dist`; pakiety deklaracji wykonują tylko typecheck. Web łączy się z Hubem wyłącznie przez odczyt lokalnego repozytorium (ADR 0008); żadna obserwacja z Hubu nie jest zapisywana. Health zwraca `status`, wersję manifestu i czas ISO; inne metody/ścieżki mają 404. Nie potwierdza gotowości bazy ani synchronizacji.
 
 ## Trwałość, magazyny i indeksy
 

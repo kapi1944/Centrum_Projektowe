@@ -4,6 +4,31 @@ export interface StanHuba {
   timestamp: string;
 }
 
+export type KodBleduLokalnego = 'NIEPOPRAWNA_SCIEZKA' | 'NIE_ISTNIEJE' | 'NIE_REPOZYTORIUM' | 'GIT_NIEDOSTEPNY' | 'BLAD_ODCZYTU';
+
+// Odczyt tylko do odczytu: Hub nie pobiera danych z sieci i nie zwraca nazw plików ani treści zmian.
+export interface OdczytLokalnegoRepozytorium {
+  status: 'ODCZYTANO';
+  sciezka: string;
+  galaz: string | null;
+  commitSha: string | null;
+  zmiany: number;
+  nieSledzone: number;
+  upstream: string | null;
+  doPrzodu: number | null;
+  zaZdalnym: number | null;
+  zdalnyUrl: string | null;
+  czas: string;
+}
+
+export interface BladLokalnegoRepozytorium {
+  status: 'BLAD';
+  kod: KodBleduLokalnego;
+  komunikat: string;
+}
+
+export type StanLokalnegoRepozytorium = OdczytLokalnegoRepozytorium | BladLokalnegoRepozytorium;
+
 export interface PolaczenieZrodla {
   contractVersion: 1;
   idempotencyKey: string;
