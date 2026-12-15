@@ -333,3 +333,65 @@ div.formularz-realizacji { display: grid; grid-template-columns: auto minmax(0, 
   .pulpit-premium .dol-kafelka a, .pulpit-premium .skroty-pulpitu a { min-height: 44px; }
   [id] { scroll-margin-top: 80px; }
 }
+
+/* Wykończenie: leśne tła z ledwie widocznym przejściem, miękkie warstwy, ostre karty i pola, pigułkowe przyciski i znaczniki. */
+:root {
+  --powierzchnia: #172411;
+  --podwyzszona: #2b4024;
+  --promien: 6px;
+  --promien-pola: 4px;
+  --tlo-bloku: linear-gradient(180deg, #1a2914, #16230f);
+  --tlo-karty: linear-gradient(180deg, #2e4526, #293d22);
+  --tlo-pola: #13200f;
+  --cien-pola: inset 0 3px 8px rgba(3, 7, 2, .7), 0 1px 0 rgba(229, 235, 224, .13);
+  --cien-bloku: inset 0 1px 0 rgba(229, 235, 224, .07), 0 2px 6px rgba(3, 7, 2, .35), 0 18px 48px rgba(3, 7, 2, .65);
+  --cien-karty: inset 0 1px 0 rgba(229, 235, 224, .1), 0 2px 4px rgba(3, 7, 2, .35), 0 10px 30px rgba(3, 7, 2, .6);
+  --cien-przycisku: inset 0 1px 0 rgba(255, 250, 230, .3), 0 2px 0 rgba(3, 7, 2, .4), 0 6px 12px rgba(3, 7, 2, .35);
+  --cien: var(--cien-bloku);
+}
+section, form, article, .lista-rekordow > li, .panel, .karta { background: var(--tlo-bloku); border-color: transparent; }
+section section, section article, article section, section form, .lista-rekordow form, .lista-rekordow > li, div.formularz-realizacji, .pulpit-premium .kafelek-metryki, .pulpit-premium .kafelek-projektu { background: var(--tlo-karty); border-color: transparent; box-shadow: var(--cien-karty); }
+.kafelek-metryki, .pulpit-premium .kafelek-metryki { border-top: 0; }
+.pulpit-premium .kafelek-projektu { border-top: 2px solid var(--kolor-projektu); }
+.pulpit-premium .kafelek-projektu:hover, .pulpit-premium .kafelek-projektu:focus-within { border-color: transparent; border-top-color: var(--kolor-projektu); box-shadow: inset 0 1px 0 rgba(229, 235, 224, .1), 0 4px 8px rgba(3, 7, 2, .4), 0 16px 36px rgba(3, 7, 2, .65); }
+.pulpit-premium .bok-pulpitu .panel { box-shadow: var(--cien-bloku); }
+.pulpit-premium .projekt-active { --kolor-projektu: #86c46a; }
+.pulpit-premium .nastepny-krok-kafelka { background: var(--tlo-pola); box-shadow: var(--cien-pola); border-color: transparent; border-left-color: var(--kolor-projektu); border-radius: var(--promien-pola); }
+.pusty-stan { border-radius: var(--promien); }
+.sygnet, .glassplate-2 .sygnet { border-radius: 8px; }
+
+input:not([type='checkbox']):not([type='radio']), textarea, select { background: var(--tlo-pola); border-color: transparent; border-radius: var(--promien-pola); box-shadow: var(--cien-pola); }
+input:not([type='checkbox']):not([type='radio']):hover, textarea:hover, select:hover { background: #17260f; border-color: transparent; }
+input:not([type='checkbox']):not([type='radio']):disabled, textarea:disabled, select:disabled { background: #1a2616; box-shadow: none; }
+.pulpit-premium .pole-szukania { background: var(--tlo-pola); border-color: transparent; border-radius: var(--promien-pola); box-shadow: var(--cien-pola); }
+.pulpit-premium .pole-szukania:focus-within { border-color: var(--akcent); }
+.pulpit-premium .pole-szukania input, .pulpit-premium .pole-szukania input:hover { background: transparent; box-shadow: none; }
+.pulpit-premium .filtry-pulpitu select, .pulpit-premium .wybor-repozytorium select { background: var(--tlo-pola); border-color: transparent; }
+
+button { border: 0; border-radius: 999px; padding: 10px 22px; background: linear-gradient(180deg, #f8c351, #e9a82b); color: #2a1e08; box-shadow: var(--cien-przycisku); transition: filter 140ms ease, transform 80ms ease; }
+button:hover:not(:disabled) { background: linear-gradient(180deg, #fbd27a, #efb239); }
+button:active:not(:disabled) { background: linear-gradient(180deg, #e9a82b, #d99e2a); transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 250, 230, .2), 0 1px 0 rgba(3, 7, 2, .4), 0 3px 6px rgba(3, 7, 2, .3); }
+button:disabled { background: #22311c; color: #7f8e79; box-shadow: none; }
+.przycisk-drugorzedny { background: linear-gradient(180deg, #3d5c33, #2c4225); color: #e5ebe0; }
+.przycisk-drugorzedny:hover:not(:disabled) { background: linear-gradient(180deg, #46693a, #33502b); color: #f1f6ec; }
+.przycisk-niebezpieczny { background: linear-gradient(180deg, #c4525a, #a93b43); color: #fbecea; }
+.przycisk-niebezpieczny:hover:not(:disabled) { background: linear-gradient(180deg, #d0636a, #b64650); color: #fff3f2; }
+.pulpit-premium .glowna-akcja { border: 0; border-radius: 999px; background: linear-gradient(180deg, #f8c351, #e9a82b); box-shadow: var(--cien-przycisku); }
+.pulpit-premium .glowna-akcja:hover { background: linear-gradient(180deg, #fbd27a, #efb239); }
+.odnosniki a, .zakladki-projektu a { border: 0; border-radius: 999px; padding: 8px 18px; background: linear-gradient(180deg, #3d5c33, #2c4225); color: #e5ebe0; box-shadow: var(--cien-przycisku); }
+.odnosniki a:hover, .zakladki-projektu a:hover { background: linear-gradient(180deg, #46693a, #33502b); color: #f1f6ec; }
+.zakladki-projektu a { background: #1d2d17; color: var(--tekst-drugorzedny); box-shadow: none; }
+.zakladki-projektu a:hover { background: #2c4225; }
+
+.etykieta-statusu { border: 0; border-radius: 999px; padding: 5px 13px; font-weight: 700; background: #56664f; color: #eef3e9; box-shadow: inset 0 1px 0 rgba(255, 250, 230, .3), 0 2px 0 rgba(3, 7, 2, .4), 0 5px 10px rgba(3, 7, 2, .3); }
+.kropka-statusu, .status-sukces .kropka-statusu { display: none; }
+.status-akcent { background: #86c46a; color: #10200c; }
+.status-sukces { background: #4b7a3c; color: #f1f6ec; }
+.status-ostrzezenie { background: #e8903a; color: #2a1505; }
+.status-blad { background: #b9434b; color: #fbecea; }
+[role='alert'], [role='status']:not(:empty) { border: 0; border-radius: var(--promien); font-weight: 600; background: #4b7a3c; color: #f1f6ec; box-shadow: inset 0 1px 0 rgba(255, 250, 230, .3), 0 2px 0 rgba(3, 7, 2, .4), 0 5px 10px rgba(3, 7, 2, .3); }
+[role='alert'] { background: #b9434b; color: #fbecea; }
+
+.pasek-boczny nav a, .glassplate-2 .pasek-boczny nav a { border-color: transparent; border-radius: var(--promien); }
+.pasek-boczny nav a:hover, .glassplate-2 .pasek-boczny nav a:hover { background: #22371e; border-color: transparent; }
+.pasek-boczny nav a[aria-current='page'], .glassplate-2 .pasek-boczny nav a[aria-current='page'] { background: linear-gradient(180deg, #35672f, #264b23); border-color: transparent; color: #f1f6ec; box-shadow: inset 0 1px 0 rgba(229, 235, 224, .2), 0 2px 0 rgba(3, 7, 2, .5), 0 8px 16px rgba(3, 7, 2, .4); }
