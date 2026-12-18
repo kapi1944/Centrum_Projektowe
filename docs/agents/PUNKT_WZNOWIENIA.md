@@ -3,7 +3,7 @@
 Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu`. Historię ma Git.
 
 ## Data i SHA
-2026-12-18. Gałąź `main`, HEAD `b306b67` = `origin/main` (po `git fetch` na początku sesji; lokalny status bez różnic). Drzewo robocze czyste (przed zapisem tego pliku), stash pusty.
+2026-12-18. Gałąź `main`, HEAD `4a2897c` (commit tego punktu; kod jak w `b306b67`) = `origin/main` po `git push`. Drzewo robocze czyste (przed zapisem tego pliku), stash pusty.
 
 ## Gdzie jesteśmy
 - P2 (agenci i skille Claude Code) na `main` (`3ddf067`, `c48e720`).
@@ -14,10 +14,10 @@ Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu`. Historię ma Git
 
 ## Zweryfikowane (z dowodem)
 - Odbiór lokalny `b306b67` (2026-12-18, `qa-regression`, `npm.cmd run …`, Node v24.16.0): lint (`--max-warnings 0`) PASS; typecheck PASS; test PASS — web 345/345 w 32 plikach, Hub 12/12; build PASS. Drzewo czyste po kontrolach, lockfile bez zmian.
+- Zdalne CI `Quality` (`gh run`, 2026-12-18): success dla `b306b67` (run 49539274009) i dla `4a2897c` (run 50257413307, job `quality`). Dotyczy tylko tych SHA.
 - Kod otwiera IndexedDB w wersji 8 (`repozytoriumIndexedDb.ts:24`), zgodnie z README (stan z 2026-12-11).
 
 ## Niezweryfikowane
-- Zdalne CI `Quality` dla `b306b67` — NOT CHECKED (ostatnie potwierdzone: success dla `8a5a57b`, run 48671491541).
 - Wygląd i interakcje UI po zmianie palety i wykończenia w prawdziwej przeglądarce (jsdom tego nie dowodzi).
 - Uruchamianie jednym kliknięciem na Windows (skrypty, start Huba i web) oraz odczyt lokalnych repozytoriów przez Hub na rzeczywistych katalogach; nieznane, czy testy pokrywają skrypty Windows.
 - IndexedDB na prawdziwych danych użytkownika (tylko `fake-indexeddb`, zgodnie z zakazem).
@@ -36,4 +36,4 @@ Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu`. Historię ma Git
 - [ROADMAPA](ROADMAPA_EKOSYSTEMU.md), „Lista decyzji dla człowieka”.
 
 ## Następny krok (propozycja)
-Ręczny odbiór UI i uruchomienia na Windows (przeglądarka, syntetyczne dane), sprawdzenie zdalnego CI dla `b306b67`; potem odbiór P5 i decyzja: P5 zapis i UI albo C0 (stack Copilota, kryteria mentora).
+Ręczny odbiór UI i uruchomienia na Windows (przeglądarka, syntetyczne dane); potem odbiór P5 i decyzja: P5 zapis i UI albo C0 (stack Copilota, kryteria mentora).
