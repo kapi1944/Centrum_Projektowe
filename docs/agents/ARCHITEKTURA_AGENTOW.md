@@ -47,7 +47,7 @@ Wybór modelu nie jest zakodowany (`model` pominięty → domyślny dobór Claud
 | Warstwa | Mechanizm | Co daje | Ograniczenie |
 | --- | --- | --- | --- |
 | Narzędzia agenta | `tools:` (lista dozwolonych) | agenci odczytu nie mają Edit/Write/PowerShell | `Bash` sam w sobie potrafi zapisywać |
-| Strażnik poleceń | `.claude/hooks/straznik-polecen.mjs`, tryb `odczyt` (allowlista) i `ogolny` (zakazy + pytanie) | blokuje m.in. `push --force`, `reset --hard`, `clean`, `branch -D`, `npm audit fix`, `rm -rf`, odczyt `.env`; wymusza zgodę na `push/merge/commit/rebase`, `npm install`, `npx`, `gh` z zapisem; testowany `node --test` | to regex, nie piaskownica — nie zastępuje przeglądu; frontmatter-hooki projektu działają dopiero po zaufaniu folderowi (nie w `-p`) |
+| Strażnik poleceń | `.claude/hooks/straznik-polecen.mjs`, tryb `odczyt` (allowlista) i `ogolny` (zakazy + pytanie) | blokuje m.in. `push --force`, `reset --hard`, `clean`, `branch -D`, `npm audit fix`, `rm -rf`, odczyt `.env`; wymusza zgodę na `push/merge/commit/rebase`, `npm install`, `npx`, `gh` z zapisem (w tym `gh repo edit`); obejmuje narzędzia `Bash` i `PowerShell`; testowany `node --test` | to regex, nie piaskownica — nie zastępuje przeglądu; frontmatter-hooki projektu działają dopiero po zaufaniu folderowi (nie w `-p`) |
 | Projekt | `.claude/settings.json` → `permissions.deny` + ten sam hook (`ogolny`) | zakazy działają też w głównej sesji | j.w. |
 | Proces | AGENTS.md, plan z SHA, zgoda użytkownika | bramki SCOPE/REVIEW | zależy od dyscypliny; nie jest techniczną izolacją |
 
