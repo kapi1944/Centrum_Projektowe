@@ -29,10 +29,14 @@ Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu`. Historię ma Git
 - 2026-12-11: zgoda na aktualizację dokumentów stanu („Tak, uaktualnij”). Brak zapisanego odbioru P5 przez użytkownika.
 - 2026-12-18: zgoda na odbiór jakości („tak, uruchom odbiór jakości”) i na aktualizację tego punktu („tak, uaktualnij punkt wznowienia”).
 
+- 2026-12-18, ankieta [runda 1](../ankiety/decyzje/runda-1.md): najpierw obejrzeć i dopracować Centrum (wygląd, Windows); stack Copilota = React + Vite + TS + lokalny Node + SQLite; oryginał 22 kryteriów mentora dostarczony (Google Doc poza repo); usunąć wszystkie scalone gałęzie (wykonanie po potwierdzeniu); ochrona `main` — skłania się ku wymaganemu `Quality`, obawia się uciążliwości PR i kosztu tokenów; odbiór P5 po wyjaśnieniu prostym językiem.
+
 ## Otwarte pytania
-- Odbiór P5 (rdzeń) przez użytkownika mimo tytułu commita „WIP”.
-- Zakres dalszego P5: trwały zapis (decyzja o IndexedDB i formacie kopii) i ekran bramek — czy najpierw C0.
-- Włączenie ochrony `main` (wymagany check `Quality`), usunięcie scalonych gałęzi.
+- Odbiór P5 (rdzeń): użytkownik chce najpierw wyjaśnienia prostym językiem; odbiór niezapisany.
+- Ochrona `main`: wariant bez uciążliwości PR (np. tylko blokada force-push) albo wymagany `Quality`.
+- Wykonanie usunięcia scalonych gałęzi (lokalne i zdalne) — czeka na potwierdzenie.
+- Pozycje R1–R4 ankiety („ręczne sprawdzenia”) bez zapisanej decyzji; kierunek „najpierw dopracować Centrum” sugeruje R1–R3.
+- Zakres dalszego P5 (zapis, IndexedDB, ekran bramek) i start C0 — po ręcznym odbiorze Centrum.
 - [ROADMAPA](ROADMAPA_EKOSYSTEMU.md), „Lista decyzji dla człowieka”.
 
 ## Następny krok (propozycja)
