@@ -68,7 +68,7 @@ Dopiero z modułem, który obsługują (`/ocen-produkt` z C2, `/raport-mentora` 
 ## Lista decyzji dla człowieka
 
 1. ✅ Agenci i skille są na `origin/main` (zweryfikowane 2026-11-28); gałąź `claude/agenci-i-skille-01` nie istnieje zdalnie i nie jest potrzebna.
-2. 🟠 C0: wybór stacku Copilota (A/B/C) oraz dostarczenie oryginału zadania mentora i listy 22 kryteriów.
+2. ✅ C0 (2026-12-18, [ankieta r1](../ankiety/decyzje/runda-1.md)): stack Copilota = wariant A (React + Vite + TS + lokalny Node + SQLite); oryginał kryteriów mentora dostarczony przez użytkownika (dokument poza repozytorium). Kodu Copilota nadal nie ma; start po ręcznym odbiorze Centrum.
 3. ✅ P3: miejsce w UI = karta projektu (decyzja 2026-11-29).
 4. 🟠 Router modeli i nakładu, równoległe zadania, weryfikacja krzyżowa modeli i silnik decyzji „Jev” — odłożone na później; nie zaplanowane jako etap, nic nie zaimplementowano.
-5. 🟠 Czy po zatwierdzeniu usunąć lokalną gałąź `codex/ux-rescue-01` (już scalona w `main`) — nie robiono tego.
+5. 🟠 Usunięcie scalonych gałęzi (lokalne `claude/agenci-i-skille-01`, `claude/p3-sprawdz-stan-01`, `codex/ux-rescue-01`; zdalne `claude/p3-sprawdz-stan-01`, `codex/ux-rescue-01`, `feat/uruchamianie-jednym-kliknieciem`): decyzja „usunąć wszystkie” zapisana 2026-12-18, wykonanie czeka na potwierdzenie.
