@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strict as sprawdz } from 'node:assert';
@@ -109,6 +109,21 @@ testuj('plik zamiast folderu nie jest odczytywany jako repozytorium', async () =
   await writeFile(plik, 'x');
   const wynik = await odczytajLokalneRepozytorium(plik);
   sprawdz.deepEqual(wynik.status === 'BLAD' ? wynik.kod : null, 'NIE_ISTNIEJE');
+});
+
+testuj('odczyt nie uruchamia programów wskazanych w konfiguracji czytanego repozytorium', async () => {
+  const katalog = await repozytoriumZCommitem();
+  const znaczniki = (await nowyKatalog()).replace(/\\/g, '/');
+  const polecenie = (nazwa: string) => `sh -c 'echo x > "${znaczniki}/${nazwa}"; cat'`;
+  await writeFile(join(katalog, '.gitattributes'), '*.txt filter=proba\n');
+  git(katalog, ['config', 'filter.proba.clean', polecenie('filtr')]);
+  git(katalog, ['config', 'core.fsmonitor', `sh -c 'echo x > "${znaczniki}/monitor"'`]);
+  // Ta sama długość, inna treść i czas: git musi przeliczyć plik, więc użyłby filtra.
+  await writeFile(join(katalog, 'plik.txt'), 'drugiXXX\n');
+  await utimes(join(katalog, 'plik.txt'), new Date(2000, 0, 1), new Date(2000, 0, 1));
+  const wynik = await odczytajLokalneRepozytorium(katalog);
+  sprawdz.equal(wynik.status, 'ODCZYTANO');
+  sprawdz.deepEqual(await readdir(znaczniki), []);
 });
 
 testuj('dane logowania w adresie origin nie trafiają do odpowiedzi', async () => {

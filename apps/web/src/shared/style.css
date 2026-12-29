@@ -66,7 +66,7 @@ main > section, main > form, .karta { box-shadow: var(--cien); }
 section > :first-child, article > :first-child, .lista-rekordow > li > :first-child { margin-top: 0; }
 section > :last-child, article > :last-child, .lista-rekordow > li > :last-child { margin-bottom: 0; }
 section section, section article, article section, .lista-rekordow form, section form { background: var(--podwyzszona); box-shadow: none; }
-form, fieldset { display: grid; gap: 10px; }
+form, fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 legend { font-size: 1rem; font-weight: 600; margin-bottom: 16px; padding: 0; }
 label { font-size: .875rem; color: #cfdbc9; }
@@ -374,8 +374,8 @@ button:active:not(:disabled) { background: linear-gradient(180deg, #e9a82b, #d99
 button:disabled { background: #22311c; color: #7f8e79; box-shadow: none; }
 .przycisk-drugorzedny { background: linear-gradient(180deg, #3d5c33, #2c4225); color: #e5ebe0; }
 .przycisk-drugorzedny:hover:not(:disabled) { background: linear-gradient(180deg, #46693a, #33502b); color: #f1f6ec; }
-.przycisk-niebezpieczny { background: linear-gradient(180deg, #c4525a, #a93b43); color: #fbecea; }
-.przycisk-niebezpieczny:hover:not(:disabled) { background: linear-gradient(180deg, #d0636a, #b64650); color: #fff3f2; }
+.przycisk-niebezpieczny { background: linear-gradient(180deg, #b4444c, #98333b); color: #fbecea; }
+.przycisk-niebezpieczny:hover:not(:disabled) { background: linear-gradient(180deg, #bc4a52, #a53a42); color: #fff3f2; }
 .pulpit-premium .glowna-akcja { border: 0; border-radius: 999px; background: linear-gradient(180deg, #f8c351, #e9a82b); box-shadow: var(--cien-przycisku); }
 .pulpit-premium .glowna-akcja:hover { background: linear-gradient(180deg, #fbd27a, #efb239); }
 .odnosniki a, .zakladki-projektu a { border: 0; border-radius: 999px; padding: 8px 18px; background: linear-gradient(180deg, #3d5c33, #2c4225); color: #e5ebe0; box-shadow: var(--cien-przycisku); }

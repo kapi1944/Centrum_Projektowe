@@ -8,21 +8,53 @@ const limitDlugosciSciezki = 1000;
 
 class BladOdczytuLokalnego extends Error {
   kod: KodBleduLokalnego;
+  kodWyjscia: number | string | null = null;
   constructor(kod: KodBleduLokalnego, komunikat: string) {
     super(komunikat);
     this.kod = kod;
   }
 }
 
+type Nadpisanie = [klucz: string, wartosc: string];
+
+// Konfiguracja czytanego repozytorium może wskazywać programy, które git uruchamia przy zwykłym `status`.
+const stalaOchrona: Nadpisanie[] = [['core.fsmonitor', 'false'], ['core.hooksPath', process.platform === 'win32' ? 'NUL' : '/dev/null']];
+
+// Filtry zdefiniowane w samym repozytorium są wyłączane; globalne (np. Git LFS) należą do użytkownika i zostają.
+async function wylaczenieFiltrow(sciezka: string): Promise<Nadpisanie[]> {
+  let wyjscie: string;
+  try {
+    wyjscie = await uruchomGit(sciezka, ['config', '--show-scope', '--name-only', '--get-regexp', '^filter\\..*\\.(clean|smudge|process)$']);
+  } catch (blad) {
+    if (blad instanceof BladOdczytuLokalnego && blad.kodWyjscia === 1) return []; // brak filtrów
+    throw blad;
+  }
+  const nazwy = new Set<string>();
+  for (const linia of wyjscie.split('\n')) {
+    const [zakres, klucz] = linia.trim().split('\t');
+    if ((zakres === 'local' || zakres === 'worktree') && klucz) nazwy.add(klucz.slice('filter.'.length, klucz.lastIndexOf('.')));
+  }
+  return [...nazwy].flatMap((nazwa): Nadpisanie[] => [
+    [`filter.${nazwa}.clean`, ''], [`filter.${nazwa}.smudge`, ''], [`filter.${nazwa}.process`, ''], [`filter.${nazwa}.required`, 'false'],
+  ]);
+}
+
 // Wyłącznie polecenia odczytu. GIT_OPTIONAL_LOCKS=0 nie zapisuje indeksu przy `status`; LC_ALL=C ujednolica komunikaty.
-function uruchomGit(sciezka: string, argumenty: string[]): Promise<string> {
+function uruchomGit(sciezka: string, argumenty: string[], nadpisania: Nadpisanie[] = []): Promise<string> {
+  const ustawienia: Nadpisanie[] = [...stalaOchrona, ...nadpisania];
+  // Zmienne GIT_CONFIG_* mają pierwszeństwo przed konfiguracją repozytorium i przyjmują także nazwy zawierające "=".
+  const srodowisko: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C', GIT_CONFIG_COUNT: String(ustawienia.length) };
+  ustawienia.forEach(([klucz, wartosc], i) => {
+    srodowisko[`GIT_CONFIG_KEY_${i}`] = klucz;
+    srodowisko[`GIT_CONFIG_VALUE_${i}`] = wartosc;
+  });
   return new Promise((rozwiaz, odrzuc) => {
     execFile('git', ['-C', sciezka, ...argumenty], {
       encoding: 'utf8',
       timeout: limitCzasuGit,
       windowsHide: true,
       maxBuffer: 2_000_000,
-      env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' },
+      env: srodowisko,
     }, (blad, wyjscie, bledy) => {
       if (!blad) {
         rozwiaz(wyjscie);
@@ -36,7 +68,9 @@ function uruchomGit(sciezka: string, argumenty: string[]): Promise<string> {
         odrzuc(new BladOdczytuLokalnego('NIE_REPOZYTORIUM', 'Ten folder nie jest repozytorium Git.'));
         return;
       }
-      odrzuc(new BladOdczytuLokalnego('BLAD_ODCZYTU', 'Git nie może odczytać tego repozytorium. Sprawdź uprawnienia lub ustawienie safe.directory.'));
+      const bladOdczytu = new BladOdczytuLokalnego('BLAD_ODCZYTU', 'Git nie może odczytać tego repozytorium. Sprawdź uprawnienia lub ustawienie safe.directory.');
+      bladOdczytu.kodWyjscia = blad.code ?? null;
+      odrzuc(bladOdczytu);
     });
   });
 }
@@ -111,7 +145,7 @@ async function odczytajStan(sciezka: string, zegar: () => Date): Promise<StanLok
   const wewnatrz = (await uruchomGit(sciezka, ['rev-parse', '--is-inside-work-tree'])).trim();
   if (wewnatrz !== 'true') throw new BladOdczytuLokalnego('NIE_REPOZYTORIUM', 'Ten folder nie jest roboczą kopią repozytorium Git.');
   const korzen = (await uruchomGit(sciezka, ['rev-parse', '--show-toplevel'])).trim();
-  const status = analizujStatus(await uruchomGit(sciezka, ['status', '--porcelain=v2', '--branch']));
+  const status = analizujStatus(await uruchomGit(sciezka, ['status', '--porcelain=v2', '--branch', '--ignore-submodules=dirty'], await wylaczenieFiltrow(sciezka)));
   return {
     status: 'ODCZYTANO',
     sciezka: korzen,
