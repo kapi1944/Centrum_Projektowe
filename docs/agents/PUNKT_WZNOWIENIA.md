@@ -17,6 +17,13 @@ Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu`. Historię ma Git
 - Zdalne CI `Quality` (`gh run`, 2026-12-18): success dla `b306b67` (run 49539274009) i dla `4a2897c` (run 50257413307, job `quality`). Dotyczy tylko tych SHA.
 - Kod otwiera IndexedDB w wersji 8 (`repozytoriumIndexedDb.ts:24`), zgodnie z README (stan z 2026-12-11).
 
+## Etap 1 — odbiór Centrum (2026-12-29)
+- Launcher Windows (`-TylkoSerwer`): web 200 i Hub startują; odczyt repozytorium z dozwolonego origin działa, obcy origin 403.
+- Znalezione i poprawione: Hub uruchamiał programy z konfiguracji czytanego repozytorium; ekran „Korekty” wystawał 64 px na 390 px; za słaby kontrast przycisku archiwizacji.
+- 9 tras na 1440 i 390 px (syntetyczny projekt, przeglądarka wbudowana). Kontrole: lint, typecheck, build PASS; web 345/345, Hub 13/13.
+- Niesprawdzone: dwuklik w `Centrum.vbs` z okienkiem postępu i oknem Edge, pierwszy start z `npm ci`, ekrany z dużą ilością danych.
+- Odłożone: odnośniki tekstowe o wysokości 21–22 px; launcher nie restartuje działającego Huba po aktualizacji kodu.
+
 ## Niezweryfikowane
 - Wygląd i interakcje UI po zmianie palety i wykończenia w prawdziwej przeglądarce (jsdom tego nie dowodzi).
 - Uruchamianie jednym kliknięciem na Windows (skrypty, start Huba i web) oraz odczyt lokalnych repozytoriów przez Hub na rzeczywistych katalogach; nieznane, czy testy pokrywają skrypty Windows.

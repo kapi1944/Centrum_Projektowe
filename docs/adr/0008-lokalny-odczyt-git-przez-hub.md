@@ -12,6 +12,7 @@ Zasady:
 
 - Dozwolone origin: `http://127.0.0.1:5173` i `http://localhost:5173`. Inne origin dostają 403, a żądania bez JSON 415. Odpowiedź nie zawiera nazw plików ani treści zmian, tylko liczby.
 - Adres origin jest zwracany bez danych logowania.
+- Czytane repozytorium nie może uruchamiać programów: `core.fsmonitor` i hooki są wyłączone, filtry zdefiniowane lokalnie w repozytorium są zerowane, a `status` nie wchodzi w zmiany robocze submodułów (`--ignore-submodules=dirty`). Globalne filtry użytkownika (np. Git LFS) działają. Skutek uboczny: pliki obsługiwane przez filtr zainstalowany tylko lokalnie mogą być liczone jako zmienione.
 - Wynik nie jest zapisywany w IndexedDB ani w kopii zapasowej. Nie tworzy dowodu, obserwacji ani zmiany stanu `POTWIERDZONE_LOKALNIE`; decyzje o potwierdzeniu pozostają po stronie użytkownika.
 - Porównanie z origin używa referencji już obecnych w repozytorium. Hub nie pobiera danych z sieci; aktualność zależy od wcześniejszego `git fetch` użytkownika.
 - Hub wiąże się z `127.0.0.1`. Brak Huba nie blokuje aplikacji; UI pokazuje komunikat.
