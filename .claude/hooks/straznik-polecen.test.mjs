@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { ocenPolecenie } from './straznik-polecen.mjs'
 
@@ -61,6 +62,15 @@ test('utwardzenie po przeglądzie bezpieczeństwa (E4)', () => {
     'git -C x push --force',
   ]) assert.equal(decyzja(p), 'blokada', p)
   for (const p of ['cat .env.example', 'git add .env.example', 'node -e "process.env.X"']) assert.equal(decyzja(p), 'brak', p)
+})
+
+test('luki: PowerShell i ustawienia repozytorium', () => {
+  for (const p of ['Get-Content .\\.env', 'type apps\\web\\.env.local']) assert.equal(decyzja(p), 'blokada', p)
+  for (const p of ['gh repo edit --delete-branch-on-merge', 'gh repo delete a/b', 'gh repo rename x', 'gh repo archive a/b']) assert.equal(decyzja(p), 'zgoda', p)
+  assert.equal(decyzja('gh repo view --json name'), 'brak')
+  assert.equal(decyzja('Get-Content .\\.env.example'), 'brak')
+  const ustawienia = JSON.parse(readFileSync(new URL('../settings.json', import.meta.url), 'utf8'))
+  assert.match(ustawienia.hooks.PreToolUse[0].matcher, /\bPowerShell\b/)
 })
 
 test('proces: kody wyjścia i JSON zgody', () => {

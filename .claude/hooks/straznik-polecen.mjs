@@ -25,7 +25,7 @@ const TWARDE_ZAKAZY = [
   [/\brm\b.*(\s-\w*[rf]\w*\b|--recursive|--force)/, 'rm -r/-f'],
   [/\bremove-item\b.*-recurse/i, 'Remove-Item -Recurse'],
   // Dowolne polecenie wskazujące plik .env (z wyjątkiem .env.example), także git show HEAD:.env, grep, rg.
-  [/(^|[\s/:='"])\.env(?!\.example\b)(\.[\w.-]+)?(?=$|[\s'"|;&)])/i, 'dostęp do pliku .env'],
+  [/(^|[\s/\\:='"])\.env(?!\.example\b)(\.[\w.-]+)?(?=$|[\s'"|;&)])/i, 'dostęp do pliku .env'],
   [/\b(curl|wget|iwr|invoke-webrequest)\b.*\|\s*(sh|bash|iex|node|python)/i, 'pobranie i wykonanie kodu'],
 ]
 
@@ -39,6 +39,7 @@ const WYMAGAJA_ZGODY = [
   [/\bnpx(\.cmd)?\b/, 'npx (pobiera i uruchamia kod)'],
   [/\bgh\s+pr\s+(merge|create|close|edit|comment)\b/, 'gh pr (zapis)'],
   [/\bgh\s+(workflow\s+run|release\s+create|issue\s+(create|close|edit|comment))\b/, 'gh (zapis)'],
+  [/\bgh\s+repo\s+(edit|delete|rename|archive|unarchive)\b/, 'gh repo (ustawienia repozytorium)'],
   [/\bgh\s+api\b.*(-X|--method)\s*(POST|PUT|PATCH|DELETE)\b/i, 'gh api (zapis)'],
   [/\bgh\s+api\b.*(\s-f\b|\s-F\b|--field|--raw-field|--input)/, 'gh api z danymi (zapis)'],
 ]
