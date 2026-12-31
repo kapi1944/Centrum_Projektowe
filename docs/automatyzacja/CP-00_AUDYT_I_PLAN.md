@@ -11,11 +11,11 @@ Stan na 2026-12-31. Audyt obejmuje kod z `d77bd80` oraz zmiany CP-00.1–CP-00.4
 | Dashboard | 🟢 | Postępu procentowego |
 | Zadania | 🟢 | Terminów i wspólnej listy z wielu projektów |
 | Skrzynka | 🟢 | Analizy przez model AI; działa regułowa |
-| Rejestr i import z dysku | 🟢 | Przywracania z archiwum |
-| Statusy | 🟢 | Jednego koloru dla „Zablokowany” na wszystkich ekranach |
+| Rejestr i import z dysku | 🟢 | — (przywracanie z archiwum od CP-01) |
+| Statusy | 🟢 | — (jeden kolor na wszystkich ekranach od CP-01) |
 | Plan | 🟡 | Planu jako osobnego rekordu z rewizją i zgodą |
 | Historia | 🟡 | Zdarzeń etapów i obszarów |
-| Priorytety | 🟡 | Priorytetu projektu; brak priorytetu zadania jest liczony raz jako niski, raz jako średni |
+| Priorytety | 🟡 | Priorytetu projektu |
 | Zależności, plany rozwojowe i wdrożeniowe | 🔵 | Zapisu i ekranu; typy są w `domain/bramkiEtapu.ts` |
 | Mapa gałęzi i commitów, paski postępu | ⚪ | Rodziców commitów w modelu, definicji postępu, komponentów |
 
@@ -33,7 +33,7 @@ Stan na 2026-12-31. Audyt obejmuje kod z `d77bd80` oraz zmiany CP-00.1–CP-00.4
 
 | Funkcja | Stan | Czego brakuje |
 | --- | --- | --- |
-| Rezerwacje, role, praca równoległa | 🔵 | Działają w repozytorium (`zadania/`, `npm run zadania`); brak widoku w aplikacji |
+| Rezerwacje, role, praca równoległa | 🟡 | Widok „Zadania agentów” od CP-06; przydzielania z aplikacji |
 | Przekazywanie kontekstu | 🟡 | Etapów i kryteriów w pakiecie; kopiowanie jest ręczne |
 | Rejestr agentów, przydzielanie, dostępność | ⚪ | Magazynu, ekranu i sondy dostępności |
 | Dobór modeli, limity i koszty, zastępowanie agenta | ⚪ | Reguł, pomiaru i przebiegów. Zasada zastępstwa recenzenta jest spisana w [WSPOLPRACA_AGENTOW](../agents/WSPOLPRACA_AGENTOW.md) |
@@ -46,7 +46,7 @@ Stan na 2026-12-31. Audyt obejmuje kod z `d77bd80` oraz zmiany CP-00.1–CP-00.4
 | Kopia lokalna, także repozytorium prywatnego | 🟢 | — |
 | Repozytoria prywatne na GitHubie | ⚪ | Uwierzytelnienia po stronie Huba |
 | Gałęzie, commity, PR, Actions | 🟡 | Innych gałęzi, recenzji, szczegółów zadań CI |
-| Automatyczna kontrola jakości | 🟡 | Reguły `main`; bez niej czerwone CI nie blokuje scalenia |
+| Automatyczna kontrola jakości | 🟢 | — (reguła `main` włączona 2026-12-31) |
 | Planowanie scalania | 🔵 | Kolejności i wykrywania konfliktów |
 | Publikacja i sprzątanie z aplikacji | ⚪ | Operacji zapisu; robią to agenci przez `gh` |
 | Historia operacji i odzyskanie stanu | 🟡 | Historii operacji Git i agentów; dane aplikacji można odtworzyć z kopii |
@@ -57,7 +57,7 @@ Stan na 2026-12-31. Audyt obejmuje kod z `d77bd80` oraz zmiany CP-00.1–CP-00.4
 | --- | --- | --- |
 | Automatyczne kopie i przywracanie | 🟢 | Kopii na innym nośniku |
 | Synchronizacja, praca bez komputera domowego, dostęp z różnych urządzeń | ⚪ | Serwera danych i logowania |
-| center.komodrop.pl | ❔ | Decyzji o hostingu; domena jeszcze nie istnieje w DNS |
+| center.komodrop.pl | ⚪ | Decyzja: wrócić po CP-05; domena jeszcze nie istnieje w DNS |
 | Claude Code | 🟡 | Uruchamiania i odbioru wyniku; jest kopiowane polecenie |
 | Codex, przyszli agenci i modele | 🔵 | Adaptera |
 | Ogarniacz, Osobisty Copilot | ⚪ | Uzgodnionego kontraktu danych. Ogarniacza można już prowadzić jako projekt |
@@ -72,6 +72,8 @@ Stan na 2026-12-31. Audyt obejmuje kod z `d77bd80` oraz zmiany CP-00.1–CP-00.4
 | Paski postępu, schematy blokowe, widok zależności | ⚪ | Komponentów i zapisanych zależności |
 
 ## Znane usterki
+
+Usterki 1–4 naprawił CP-01. Wzorzec `sk-` z usterki 5 zawęża CP-01.1 (R3), które czeka na recenzję; tekst typu „hasło: …” zapisany przed 2026-12-31 nadal wstrzymuje kopie.
 
 1. Pakiet kontekstu zawsze podaje „Brak połączenia z GitHub API”, także gdy dane pochodzą z GitHuba (`domain/pakietKontekstu.ts`). Agent dostaje fałszywą informację.
 2. Nieudana synchronizacja GitHub nie trafia do „Wymaga uwagi” (`domain/stanProjektu.ts`).
@@ -96,17 +98,17 @@ Stan na 2026-12-31. Audyt obejmuje kod z `d77bd80` oraz zmiany CP-00.1–CP-00.4
 
 | Etap | Wynik | Ryzyko | Zależy od |
 | --- | --- | --- | --- |
-| CP-01 | Naprawione usterki 1–4, przywracanie z archiwum; usterka 5 po decyzji użytkownika | R1 | — |
+| CP-01 ✅ | Naprawione usterki 1–4, przywracanie z archiwum; `npm audit` bez zgłoszeń | R2 | — |
 | CP-02 | Karta projektu w kafelkach, ikony, jednolite kolory, pasek postępu z ukończonych zadań | R2 | projekt ekranu do akceptacji |
-| CP-03 | Zapis planów, zależności, kryteriów, zgód i przebiegów (IndexedDB v9, kopia v6) | R3 | zgoda na migrację |
+| CP-03 | Zapis planów, zależności, kryteriów, zgód i przebiegów (IndexedDB v9, kopia v6) | R3 | kierunek przyjęty 2026-12-31; zlecenie etapu |
 | CP-04 | Ekran planu: schemat blokowy etapów, bramki, zatwierdzanie | R2 | CP-02, CP-03 |
 | CP-05 | „Kopiuj instrukcję etapu” dla Claude lub Codexa i wczytanie wyniku; pełny obieg z ręcznym uruchomieniem | R2 | CP-04 |
-| CP-06 | Widok aktywnych zadań agentów z `zadania/`: wykonawca, testy, blokady, decyzje, PR | R2 | — |
-| CP-07 | Prywatne repozytoria oraz szczegóły PR i Actions przez Hub | R3 | decyzja o logowaniu |
+| CP-06 ✅ | Widok aktywnych zadań agentów z `zadania/`: wykonawca, testy, blokady, decyzje, PR | R2 | — |
+| CP-07 | Prywatne repozytoria oraz szczegóły PR i Actions przez Hub | R3 | przyjęto zalogowane `gh`; zlecenie etapu |
 | CP-08 | Hub uruchamia jeden zatwierdzony etap w osobnym worktree, z limitem czasu, dziennikiem i przyciskiem stop | R3 | CP-05, CP-07 |
 | CP-09 | Naprawy z limitem prób, recenzja drugim modelem, scalanie, następny etap, koszty i zastępstwa | R3 | CP-08 |
 | CP-10 | Interaktywna mapa gałęzi i commitów | R2 | — |
-| CP-11 | center.komodrop.pl: serwer danych, logowanie, synchronizacja | R3 | decyzja o hostingu, CP-03 |
+| CP-11 | center.komodrop.pl: serwer danych, logowanie, synchronizacja | R3 | decyzja o hostingu po CP-05, CP-03 |
 | CP-12 | Kontrakty z Ogarniaczem, Osobistym Copilotem i Razerem | R2 | CP-05 |
 
 ```mermaid
@@ -124,4 +126,4 @@ flowchart LR
   CP10[CP-10 mapa commitów]
 ```
 
-**Równolegle od razu:** CP-01, CP-06 i CP-10, po ustaleniu rozłącznych plików w rezerwacjach. CP-03 idzie osobno, bo zajmuje schemat danych. CP-02 i CP-10 nie powinny jednocześnie zmieniać `shared/style.css`.
+**Równolegle od razu:** CP-02 (projekt ekranu) i CP-10, po ustaleniu rozłącznych plików w rezerwacjach. CP-03 idzie osobno, bo zajmuje schemat danych. CP-02 i CP-10 nie powinny jednocześnie zmieniać `shared/style.css`.

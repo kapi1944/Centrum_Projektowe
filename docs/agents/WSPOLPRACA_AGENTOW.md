@@ -32,9 +32,9 @@ Jeden plik na zadanie, więc agenci nie edytują wspólnego rejestru. Pola spraw
 | `kryteriaOdbioru`, `testy` | `opis`, `wynik` (`PASS`, `FAIL`, `BLOCKED`, `NOT_TESTED`), opcjonalnie `dowod` |
 | `recenzja` | `recenzent`, `wynik`, `dowod`; wymagana dla R2 i R3 |
 | `zgodaUzytkownika` | wymagana dla R3 |
-| `blokady`, `decyzje`, `nastepneKroki`, `commity`, `pr`, `historia` | dane dla przyszłego widoku w Centrum Projektowym |
+| `blokady`, `decyzje`, `nastepneKroki`, `commity`, `pr`, `historia` | dane widoku „Zadania agentów” w Centrum |
 
-`npm run zadania -- przeglad --json` zwraca całość jako JSON. To przyszłe źródło dla Centrum; aplikacja jeszcze go nie czyta. [PUNKT_WZNOWIENIA](PUNKT_WZNOWIENIA.md) pozostaje opisem dla człowieka i aktualizuje go koordynator etapu, nie każdy agent.
+`npm run zadania -- przeglad --json` zwraca całość jako JSON. Centrum pokazuje te same dane na ekranie „Zadania agentów” (`/agenci`): Hub czyta pliki ze wszystkich gałęzi przez Git, według tych samych reguł z `skrypty/zadania.mjs`, bez uruchamiania kodu czytanego repozytorium. Zmian bez commitu nie widać. [PUNKT_WZNOWIENIA](PUNKT_WZNOWIENIA.md) pozostaje opisem dla człowieka i aktualizuje go koordynator etapu, nie każdy agent.
 
 ## Poziomy ryzyka
 
@@ -53,10 +53,10 @@ W razie wątpliwości wybierz wyższy poziom. Recenzent dostaje diff i kryteria,
 
 | Zabezpieczenie | Siła | Obejmuje |
 | --- | --- | --- |
-| `quality`: lint, typy, testy, build | technicznie w CI; blokuje scalenie dopiero po włączeniu reguły `main` | wszystkich |
+| `quality`: lint, typy, testy, build | technicznie w CI; reguła `main` blokuje scalenie bez zielonego wyniku | wszystkich |
 | `quality`: poprawność zadań, zmiany PR w rezerwacji, wpis o recenzji R2/R3 | technicznie w CI, jak wyżej; sprawdza zapis, nie prawdziwość recenzji | wszystkich |
 | Skanowanie sekretów i blokada push z sekretem | technicznie na GitHubie (włączone) | wszystkich |
-| Reguła gałęzi `main` | **niewłączona**, gotowa propozycja niżej | — |
+| Reguła gałęzi `main` „Ochrona main” | technicznie na GitHubie (włączona 2026-12-31), bez wyjątków także dla właściciela | wszystkich |
 | Strażnik poleceń i `permissions.deny` w `.claude/` | technicznie, ale tylko w Claude Code; wyrażenia regularne, nie piaskownica | Claude Code |
 | Piaskownica i zatwierdzanie poleceń Codexa | technicznie, według lokalnej konfiguracji użytkownika poza repozytorium | Codex |
 | Worktree | rozdziela pliki robocze; nie blokuje zapisu poza katalogiem | wszystkich |
@@ -65,6 +65,6 @@ W razie wątpliwości wybierz wyższy poziom. Recenzent dostaje diff i kryteria,
 
 Sekrety nie trafiają do repozytorium, zadań ani logów. Repozytorium jest publiczne, także pliki `zadania/`: nie wpisuj tam prywatnych treści.
 
-### Propozycja reguły `main`
+### Reguła `main`
 
-Pull request wymagany (0 zatwierdzeń, bo właściciel nie może zatwierdzić własnego PR), wymagana kontrola `quality`, blokada wymuszonego push i usunięcia gałęzi. Nie wymagaj „gałąź aktualna względem main”, bo każde scalenie zmuszałoby pozostałe PR do ponownego CI. Taka reguła nie blokuje `gh pr merge` po zielonym `quality`. Włączenie zmienia ustawienia repozytorium, więc wymaga decyzji użytkownika.
+Wymagany pull request (0 zatwierdzeń, bo właściciel nie może zatwierdzić własnego PR) i zielona kontrola `quality` z GitHub Actions; zablokowane wymuszony push i usunięcie gałęzi. Reguła celowo nie wymaga gałęzi aktualnej względem `main`, bo każde scalenie zmuszałoby pozostałe PR do ponownego CI. Dlatego po scaleniu innego PR ze stykającym się zakresem dołącz `main` do gałęzi i powtórz kontrole. Zmiana reguły to zmiana ustawień repozytorium i wymaga decyzji użytkownika.
