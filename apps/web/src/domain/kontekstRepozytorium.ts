@@ -38,15 +38,18 @@ export type OperacjaRepozytorium =
   | { rodzaj: 'dowod'; rekord: Dowod }
   | { rodzaj: 'synchronizuj'; rekord: PolaczenieRepozytorium; oczekiwanaWersja: number; migawka?: MigawkaRepozytorium; dowod?: Dowod };
 
-// „sk-…” blokujemy zawsze, poza zwykłą nazwą: poprzedza je litera tego samego wyrazu, a dalej są same słowa i liczby (task-management-platform).
-function konczyWyraz(przed: string): boolean {
-  // Litera spoza ASCII w adresie, np. %C5%84. Każdy inny zakodowany znak (%20, %0A, %250A, %C2%A0) traktujemy jak separator.
-  const zakodowany = /%[c-f][0-9a-f](?:%[89ab][0-9a-f]){1,3}$/i.exec(przed);
-  if (zakodowany) try { return /^[\p{L}\p{M}]$/u.test(decodeURIComponent(zakodowany[0])); } catch { return false; }
-  // Separatory zapisane tekstem (\n, \x0a, \u000a) i kody sterujące terminala też mogą kończyć się literą.
-  // eslint-disable-next-line no-control-regex
-  if (/(?:%(?:25)*[0-9a-f]{2}|\\[bfnrtv]|\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\[[\d;:?]*[a-z]|\u001b[()][a-z0-9])$/i.test(przed)) return false;
-  return /[\p{L}\p{M}]$/u.test(przed);
+// „sk-…” blokujemy zawsze, poza zwykłą nazwą: jest dalszą częścią zwykłego wyrazu, a po nim są same słowa i liczby (task-management-platform).
+// Wyraz musi być rozpoznany; każdy nieznany poprzednik (emoji, kod terminala, zapisany tekstem separator) oznacza możliwy klucz.
+function jestDalszaCzesciaWyrazu(przed: string): boolean {
+  let fragment = przed.split(/[\s/]/).at(-1) ?? '';
+  // Adres może być zakodowany wielokrotnie: %C5%84 to litera, ale %0A, %250A i %5Cn to separatory.
+  try { for (let i = 0; i < 3 && fragment.includes('%'); i += 1) fragment = decodeURIComponent(fragment); } catch { return false; }
+  const wyraz = /(?:(?!\p{DI})\p{L}(?:(?!\p{DI})\p{M})*)+$/u.exec(fragment);
+  if (!wyraz || /\\(?:x[0-9a-f]{2}|u[0-9a-f]{4})$/i.test(fragment)) return false;
+  const poprzednik = fragment.slice(0, wyraz.index);
+  if (poprzednik === '' || /[-_.]$/.test(poprzednik)) return true;
+  // Jedna litera po tych znakach może być separatorem lub kodem terminala, np. \n albo [m.
+  return /[\\"'„”([:,`*#@>]$/.test(poprzednik) && (wyraz[0].match(/\p{L}/gu)?.length ?? 0) > 1;
 }
 
 // Każdy ciąg znaków klucza czytamy raz, żeby długi wpis nie blokował interfejsu.
@@ -54,7 +57,7 @@ function zawieraKluczSk(tekst: string): boolean {
   for (const { 0: ciag, index } of tekst.matchAll(/[a-z0-9_-]{19,}/gi)) {
     const start = ciag.search(/sk-/i);
     if (start < 0 || ciag.length - start < 19) continue;
-    if (!konczyWyraz(tekst.slice(Math.max(0, index + start - 64), index + start))) return true;
+    if (!jestDalszaCzesciaWyrazu(tekst.slice(Math.max(0, index + start - 200), index + start))) return true;
     if (/[^a-z]sk-[a-z0-9_-]{16}/i.test(ciag.slice(start + 2))) return true;
     if (!ciag.slice(start + 3).split(/[_-]+/).every((czesc) => /^(?:[A-Z]?[a-z]{0,20}|[A-Z]{1,20}|[vV]?\d{1,8})$/.test(czesc))) return true;
   }
