@@ -162,9 +162,15 @@ describe('Import projektów z dysku', () => {
   });
 
   it('odróżnia zwykłe nazwy z „sk-” w środku od kluczy', () => {
-    for (const nazwa of ['task-management-platform', 'risk-assessment-dashboard', 'gdańsk-przewodnik-po-miescie', 'https://github.com/kapi/desk-reservation-system']) expect(() => sprawdzBrakSekretow(nazwa)).not.toThrow();
+    for (const nazwa of ['task-management-platform', 'risk-assessment-dashboard', 'gdańsk-przewodnik-po-miescie', 'gdańsk-przewodnik-po-miescie'.normalize('NFD'), 'https://github.com/kapi/desk-reservation-system', 'helpdesk-ticket-system-v2-2026']) expect(() => sprawdzBrakSekretow(nazwa)).not.toThrow();
     for (const klucz of ['sk-' + 'a1'.repeat(12), 'Klucz: sk-proj-' + 'b2'.repeat(12), '(sk-ant-' + 'c3'.repeat(12) + ')', 'OPENAI=sk-' + 'd4'.repeat(12), 'KLUCZ_sk-' + 'e5'.repeat(12), 'SK-' + 'F6'.repeat(12),
-      '{"log":"start\\nsk-' + 'a7'.repeat(12), 'x\\u0020sk-' + 'b8'.repeat(12), 'https://example.com/?q=klucz%20sk-' + 'c9'.repeat(12)]) expect(() => sprawdzBrakSekretow(klucz)).toThrow('możliwy sekret');
+      '{"log":"start\\nsk-' + 'a7'.repeat(12), 'x\\u0020sk-' + 'b8'.repeat(12), 'https://example.com/?q=klucz%20sk-' + 'c9'.repeat(12),
+      'start: \x1b[32msk-proj-' + 'd1'.repeat(12) + '\x1b[0m', JSON.stringify({ log: '\x1b[1;31msk-ant-api03-' + 'e2'.repeat(12) }), 'x\\x20sk-' + 'f3'.repeat(12), '\x1b[32msk-' + 'abcdef'.repeat(8)]) expect(() => sprawdzBrakSekretow(klucz)).toThrow('możliwy sekret');
+    // Cały rekord z importu: adres ma polskie litery zakodowane jako %C5%84.
+    const [kandydat] = przygotujKandydatow([repo('gdańsk-przewodnik-po-miescie')], { projekty: [], polaczeniaRepozytoriow: [] });
+    const rekord = polaczenieZKandydata(kandydat, 'p', 'r', zapisano);
+    expect(rekord.adresZdalny).toContain('%C5%84sk-');
+    expect(() => sprawdzBrakSekretow(rekord)).not.toThrow();
   });
 
   it('nie tworzy projektu dla repozytorium dodanego w innej karcie ani dla nazwy podobnej do sekretu', async () => {
