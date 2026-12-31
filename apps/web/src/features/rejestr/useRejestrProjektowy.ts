@@ -62,12 +62,13 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
     return { idZdarzenia: crypto.randomUUID(), czas: new Date().toISOString(), zrodlo: { typ: 'USER', nazwa: 'Wpis ręczny' } };
   }
 
-  async function dodajProjekt(dane: DaneProjektu) {
+  async function dodajProjekt(dane: DaneProjektu): Promise<string> {
     const kontekst = utworzKontekst();
     const projekt = { ...utworzProjekt(dane.nazwa, crypto.randomUUID(), kontekst.czas, kontekst.zrodlo), ...sprawdzDaneProjektu(dane) };
     const zdarzenie = await repozytorium.dodajProjekt(projekt, kontekst);
     ustawProjekty((poprzednie) => [...poprzednie, projekt]);
     ustawZdarzenia((poprzednie) => [...poprzednie, zdarzenie]);
+    return projekt.id;
   }
 
   async function zmienProjekt(id: string, zmiana: ZmianaProjektu) {

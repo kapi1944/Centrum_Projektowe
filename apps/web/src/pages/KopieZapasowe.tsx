@@ -1,12 +1,18 @@
 import { useRef, useState } from 'react';
+import type { HubLokalny } from '../domain/hubLokalny';
 import type { RepozytoriumProjektowe } from '../domain/repozytorium';
+import { PanelKopiiAutomatycznych } from '../features/kopie/PanelKopiiAutomatycznych';
+import type { KopiaAutomatyczna } from '../features/kopie/useKopiaAutomatyczna';
 import { BladKonfliktow, odczytajKopie, nazwyMagazynow, schematDanych, migrujKopie, type DowolnaKopia, type TrybImportu, type KonfliktKopii } from '../domain/kopieZapasowe';
 import { formatujDate } from '../shared/formatujDate';
 
-export function KopieZapasowe({ repozytorium, odswiez }: { repozytorium: RepozytoriumProjektowe; odswiez: () => void }) {
+export function KopieZapasowe({ repozytorium, odswiez, hub, kopiaAutomatyczna }: {
+  repozytorium: RepozytoriumProjektowe; odswiez: () => void; hub?: HubLokalny; kopiaAutomatyczna: KopiaAutomatyczna;
+}) {
   const [kopia, ustawKopie] = useState<DowolnaKopia | null>(null);
   const [tryb, ustawTryb] = useState<TrybImportu>('polacz');
   const [potwierdzono, ustawPotwierdzenie] = useState(false);
+  const [bezKopii, ustawBezKopii] = useState<'niepotrzebne' | 'zapytaj' | 'zgoda'>('niepotrzebne');
   const [blad, ustawBlad] = useState('');
   const [komunikat, ustawKomunikat] = useState('');
   const [zajety, ustawZajety] = useState(false);
@@ -45,6 +51,15 @@ export function KopieZapasowe({ repozytorium, odswiez }: { repozytorium: Repozyt
       ustawKomunikat('Plik kopii został przygotowany do pobrania. Zachowaj go w bezpiecznym miejscu.');
     });
   }
+  async function wczytajAutomatyczna(nazwa: string) {
+    ustawKopie(null); ustawPotwierdzenie(false);
+    await wykonaj(async () => {
+      if (!hub) throw new Error('Lokalny Hub jest niedostępny.');
+      const wynik = await hub.odczytajKopie(nazwa);
+      if (wynik.status === 'BLAD') throw new Error(wynik.komunikat);
+      ustawKopie(odczytajKopie(wynik.tresc)); ustawKomunikat('Kopia automatyczna jest poprawna. Wybierz poniżej sposób odtworzenia; obecne dane się nie zmieniły.');
+    });
+  }
   async function sprawdz() {
     const wybrany = plik.current?.files?.[0];
     ustawKopie(null); ustawPotwierdzenie(false);
@@ -57,15 +72,24 @@ export function KopieZapasowe({ repozytorium, odswiez }: { repozytorium: Repozyt
   async function importuj() {
     await wykonaj(async () => {
       if (!kopia) throw new Error('Najpierw sprawdź kopię.');
+      // Zastąpienie usuwa obecne dane, więc najpierw zapisujemy je na dysku.
+      if (tryb === 'zastap' && hub && bezKopii !== 'zgoda' && (await repozytorium.pobierzProjekty()).length + (await repozytorium.pobierzWpisy()).length > 0) {
+        const wynik = await kopiaAutomatyczna.zapiszTeraz();
+        if (wynik.rodzaj === 'BLAD') {
+          ustawBezKopii('zapytaj');
+          throw new Error(`Nie zapisano kopii obecnych danych, więc nic nie zastąpiono. ${wynik.komunikat}`);
+        }
+      }
       await repozytorium.importujKopie(kopia, tryb, potwierdzono);
-      ustawKopie(null); ustawPotwierdzenie(false);
+      ustawKopie(null); ustawPotwierdzenie(false); ustawBezKopii('niepotrzebne');
       ustawKomunikat('Odtworzono dane z kopii zapasowej.');
       odswiez();
     });
   }
   return <>
     <h1>Dane i kopie zapasowe</h1>
-    <p>Dane są lokalne. Regularnie zapisuj kopię poza tą przeglądarką. Synchronizacja nie jest dostępna.</p>
+    <p>Dane są lokalne. Synchronizacja nie jest dostępna.</p>
+    <PanelKopiiAutomatycznych hub={hub} kopia={kopiaAutomatyczna} zajety={zajety} wczytaj={wczytajAutomatyczna} />
     <section aria-labelledby="eksport-kopii">
       <h2 id="eksport-kopii">Eksport danych</h2>
       <p>Plik kopii zapasowej może zawierać prywatne informacje o projektach. Przechowuj go w bezpiecznym miejscu.</p>
@@ -91,6 +115,7 @@ export function KopieZapasowe({ repozytorium, odswiez }: { repozytorium: Repozyt
         </select></label>
         {tryb === 'polacz' && <p>Identyczne rekordy zostaną pominięte, nowe dodane. Każdy konflikt zatrzyma cały import. Możesz anulować import albo świadomie zastąpić całą bazę kopią.</p>}
         {tryb === 'zastap' && <p><label><input type="checkbox" disabled={zajety} checked={potwierdzono} onChange={(zdarzenie) => ustawPotwierdzenie(zdarzenie.target.checked)} /> Potwierdzam usunięcie wszystkich obecnych danych i zastąpienie ich tą kopią, także gdy kopia jest pusta.</label></p>}
+        {tryb === 'zastap' && bezKopii !== 'niepotrzebne' && <p><label><input type="checkbox" disabled={zajety} checked={bezKopii === 'zgoda'} onChange={(zdarzenie) => ustawBezKopii(zdarzenie.target.checked ? 'zgoda' : 'zapytaj')} /> Zastąp mimo braku kopii obecnych danych na dysku.</label></p>}
         <button disabled={zajety || (tryb === 'zastap' && !potwierdzono)} onClick={importuj}>Odtwórz z kopii</button>
       </>}
     </section>

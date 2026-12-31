@@ -1,10 +1,11 @@
 import { once as poczekajNaZdarzenie } from 'node:events';
 import { strict as sprawdz } from 'node:assert';
 import { test as testuj } from 'node:test';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { StanHuba } from '@centrum-projektowe/contracts';
-import { utworzSerwer } from './serwer.ts';
+import { ustalDozwoloneOrigin, utworzSerwer } from './serwer.ts';
 
 testuj('GET /health zwraca status, wersję i aktualny czas; pozostałe żądania nie mają endpointu', async () => {
   const serwer = utworzSerwer('0.0.0');
@@ -61,5 +62,42 @@ testuj('POST /repozytorium/status odpowiada tylko dla dozwolonego origin i JSON'
     sprawdz.equal((await fetch(url, { method: 'GET', headers: { Origin: dozwolony } })).status, 405);
   } finally {
     await new Promise<void>((rozwiaz, odrzuc) => serwer.close((blad) => blad ? odrzuc(blad) : rozwiaz()));
+  }
+});
+
+testuj('własny origin przyjmuje tylko adres lokalny i zastępuje domyślne', () => {
+  sprawdz.deepEqual([...ustalDozwoloneOrigin('http://127.0.0.1:5183')], ['http://127.0.0.1:5183']);
+  sprawdz.equal(ustalDozwoloneOrigin(undefined).has('http://127.0.0.1:5173'), true);
+  for (const zly of ['*', 'https://obcy.example', 'http://127.0.0.1.obcy.example:80', 'http://192.168.0.2:5173']) sprawdz.throws(() => ustalDozwoloneOrigin(zly));
+});
+
+testuj('trasy kopii i skanu wymagają dozwolonego origin, a kopia trafia do wskazanego katalogu', async () => {
+  const katalog = await mkdtemp(join(tmpdir(), 'hub-serwer-kopie-'));
+  const poprzedni = process.env.CENTRUM_KATALOG_KOPII;
+  process.env.CENTRUM_KATALOG_KOPII = katalog;
+  const serwer = utworzSerwer('0.0.0');
+  serwer.listen(0, '127.0.0.1');
+  await poczekajNaZdarzenie(serwer, 'listening');
+  try {
+    const adres = serwer.address();
+    sprawdz.ok(adres && typeof adres !== 'string');
+    const wyslij = (sciezka: string, cialo: unknown, origin?: string) => fetch(`http://127.0.0.1:${adres.port}${sciezka}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) }, body: JSON.stringify(cialo),
+    });
+    for (const sciezka of ['/repozytoria/skan', '/kopie/zapisz', '/kopie/lista', '/kopie/odczyt']) {
+      sprawdz.equal((await wyslij(sciezka, {})).status, 403);
+      sprawdz.equal((await wyslij(sciezka, {}, 'https://obcy.example')).status, 403);
+    }
+    const aplikacja = 'http://127.0.0.1:5173';
+    const kopia = { format: 'centrum-projektowe', schemaVersion: 5, data: { projekty: [{ id: 'p', opis: 'x'.repeat(200_000) }], wpisy: [] } };
+    const zapis = await (await wyslij('/kopie/zapisz', { kopia }, aplikacja)).json() as { status: string; katalog: string };
+    sprawdz.equal(zapis.status, 'ZAPISANO');
+    sprawdz.equal(zapis.katalog, katalog);
+    const lista = await (await wyslij('/kopie/lista', {}, aplikacja)).json() as { kopie: unknown[] };
+    sprawdz.equal(lista.kopie.length, 1);
+  } finally {
+    if (poprzedni === undefined) delete process.env.CENTRUM_KATALOG_KOPII; else process.env.CENTRUM_KATALOG_KOPII = poprzedni;
+    await new Promise<void>((rozwiaz, odrzuc) => serwer.close((blad) => blad ? odrzuc(blad) : rozwiaz()));
+    await rm(katalog, { recursive: true, force: true });
   }
 });

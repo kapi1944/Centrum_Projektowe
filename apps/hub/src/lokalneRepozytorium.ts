@@ -40,7 +40,7 @@ async function wylaczenieFiltrow(sciezka: string): Promise<Nadpisanie[]> {
 }
 
 // Wyłącznie polecenia odczytu. GIT_OPTIONAL_LOCKS=0 nie zapisuje indeksu przy `status`; LC_ALL=C ujednolica komunikaty.
-function uruchomGit(sciezka: string, argumenty: string[], nadpisania: Nadpisanie[] = []): Promise<string> {
+export function uruchomGit(sciezka: string, argumenty: string[], nadpisania: Nadpisanie[] = []): Promise<string> {
   const ustawienia: Nadpisanie[] = [...stalaOchrona, ...nadpisania];
   // Zmienne GIT_CONFIG_* mają pierwszeństwo przed konfiguracją repozytorium i przyjmują także nazwy zawierające "=".
   const srodowisko: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C', GIT_CONFIG_COUNT: String(ustawienia.length) };
