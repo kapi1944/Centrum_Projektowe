@@ -1,0 +1,92 @@
+{
+  "wersja": 1,
+  "id": "CP-00.3",
+  "tytul": "Automatyczne kopie na dysku i import projektów ze skanu (CP-00.3 i CP-00.4)",
+  "status": "RECENZJA",
+  "ryzyko": "R2",
+  "wykonawca": {
+    "agent": "claude-code",
+    "rola": "wykonawca"
+  },
+  "galaz": "claude/CP-00.3-kopie-i-import",
+  "zakres": [
+    "apps/hub/**",
+    "apps/web/**",
+    "packages/contracts/**",
+    "package.json",
+    "apps/hub/package.json",
+    "apps/web/src/domain/kopieZapasowe.ts",
+    ".claude/launch.json",
+    "skrypty/serwer-deweloperski.mjs"
+  ],
+  "zaleznosci": [
+    "CP-00.1"
+  ],
+  "warunkiRozpoczecia": [
+    "Bez zmiany IndexedDB v8 i formatu kopii v5"
+  ],
+  "warunkiZakonczenia": [
+    "Wszystkie kryteria PASS i zaakceptowana recenzja innego agenta"
+  ],
+  "kryteriaOdbioru": [
+    {
+      "opis": "Kopia powstaje sama po zmianie danych",
+      "wynik": "PASS",
+      "dowod": "Przeglądarka, origin 127.0.0.1:5183, plik w testowym folderze"
+    },
+    {
+      "opis": "Pełny cykl: usunięcie testowej bazy i odtworzenie projektu oraz zadania z kopii automatycznej",
+      "wynik": "PASS",
+      "dowod": "Przeglądarka, origin 127.0.0.1:5183"
+    },
+    {
+      "opis": "Rotacja nie usuwa ostatniego stanu sprzed utraty danych",
+      "wynik": "PASS",
+      "dowod": "kopieLokalne.test.ts"
+    },
+    {
+      "opis": "Skan nie uruchamia programów z konfiguracji repozytorium ani nie sięga do sieci",
+      "wynik": "PASS",
+      "dowod": "skanRepozytoriow.test.ts; test pada bez poprawki"
+    },
+    {
+      "opis": "Import nie tworzy duplikatów i nie nadaje statusu bez wyboru",
+      "wynik": "PASS",
+      "dowod": "18 repozytoriów w podglądzie, import Ogarniacza; kopieIImport.test.tsx"
+    },
+    {
+      "opis": "Zgodność kopii v1–v5 i IndexedDB bez zmian",
+      "wynik": "PASS",
+      "dowod": "Istniejące testy importu, 357/357"
+    }
+  ],
+  "testy": [
+    {
+      "opis": "Hub 26/26, web 357/357, lint, typy, build",
+      "wynik": "PASS"
+    },
+    {
+      "opis": "Ręczny eksport i import pliku w przeglądarce",
+      "wynik": "NOT_TESTED"
+    }
+  ],
+  "recenzja": null,
+  "zgodaUzytkownika": null,
+  "blokady": [],
+  "decyzje": [
+    "Czy kopia lokalna może zawierać tekst wyglądający jak sekret"
+  ],
+  "nastepneKroki": [],
+  "commity": [],
+  "pr": null,
+  "historia": [
+    {
+      "czas": "2026-12-31T14:45:00Z",
+      "zdarzenie": "Start"
+    },
+    {
+      "czas": "2026-12-31T15:08:00Z",
+      "zdarzenie": "Pierwsza recenzja: 13 uwag, poprawione; trwa sprawdzenie poprawek"
+    }
+  ]
+}
