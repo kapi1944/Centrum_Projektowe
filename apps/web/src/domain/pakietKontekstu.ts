@@ -3,7 +3,7 @@ import { wyliczStanProjektu, type MigawkaProjektu, type OdnosnikStanu } from './
 import { statusyProjektu, type Projekt } from './modele';
 import { statusyDecyzji, type Decyzja } from './ustalenia';
 import { statusyPracy, type ElementPracy, type OtwartePytanie, type Blokada } from './realizacja';
-import { nieudaneStatusyGitHub, statusyGitHub } from './synchronizacjaGitHub';
+import { nieudanyOdczytGitHub, statusyGitHub } from './synchronizacjaGitHub';
 import { magazynyZrodel, ostatniaMigawka, pochodzeniaDowodu, sprawdzBrakSekretow, stanyWeryfikacji, zrodlaObserwacji, typyZrodelDowodu, type PolaczenieRepozytorium, type MigawkaRepozytorium, type Dowod } from './kontekstRepozytorium';
 
 export interface WyborKontekstu {
@@ -50,13 +50,16 @@ export function adresZrodla(dane: DaneKopii, typ: Dowod['typZrodla'], id: string
 }
 function opiszPochodzenieRepozytorium(repo: PolaczenieRepozytorium | undefined, migawka: MigawkaRepozytorium | undefined): string[] {
   if (!repo) return ['Nie wybrano repozytorium, więc pakiet nie opisuje stanu kodu.'];
-  const github = repo.github;
+  const nieudany = nieudanyOdczytGitHub(repo);
+  // Odczyt samych PR lub Actions tworzy nową migawkę ze starszą historią, więc czas migawki nie jest czasem historii.
+  const historiaPobrana = migawka?.github?.historiaPobrana;
   return [
     migawka?.zrodlo === 'GITHUB_API'
-      ? `Stan repozytorium odczytano z GitHub API ${migawka.zaobserwowano}. Późniejsze zmiany nie są ujęte.`
-      : 'Stan repozytorium nie pochodzi z GitHub API. GitHub nie potwierdził żadnego commitu tego repozytorium.',
-    ...(github && nieudaneStatusyGitHub.includes(github.status)
-      ? [`Ostatnia próba odczytu z GitHuba (${github.ostatniaProba}) nie powiodła się: ${statusyGitHub[github.status]}.`] : []),
+      ? historiaPobrana
+        ? `Commity i gałęzie odczytano z GitHub API ${historiaPobrana}. Późniejsze zmiany nie są ujęte.`
+        : `Migawka z GitHub API pochodzi z ${migawka.zaobserwowano}, ale czas pobrania commitów jest nieznany.`
+      : migawka ? 'Wybrana obserwacja repozytorium nie pochodzi z GitHub API.' : 'Repozytorium nie ma obserwacji z GitHub API.',
+    ...(nieudany ? [`Ostatnia próba odczytu z GitHuba (${nieudany.ostatniaProba}) nie powiodła się: ${statusyGitHub[nieudany.status]}.`] : []),
   ];
 }
 export function generujPakietKontekstu(dane: DaneKopii, wybor: WyborKontekstu, wygenerowano: string): PakietKontekstu {

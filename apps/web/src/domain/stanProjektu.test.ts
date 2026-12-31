@@ -161,7 +161,7 @@ describe('Deterministyczny aktualny stan projektu', () => {
   });
   it('zgłasza nieudaną synchronizację GitHub tylko w projektach repozytorium i usuwa ją po udanej', () => {
     const dane = przygotuj();
-    const zeStanem = (status: StatusGitHub) => { dane.polaczeniaRepozytoriow = [{ id: 'r1', projektIds: ['p1'], nazwa: 'Aplikacja', rodzaj: 'APLIKACJA', dostawca: 'GITHUB', weryfikacja: 'NIEZWERYFIKOWANE',
+    const zeStanem = (status: StatusGitHub) => { dane.polaczeniaRepozytoriow = [{ id: 'r1', projektIds: ['p1'], nazwa: 'Aplikacja', rodzaj: 'APLIKACJA', dostawca: 'GITHUB', adresZdalny: 'https://github.com/kapi/aplikacja', weryfikacja: 'NIEZWERYFIKOWANE',
       utworzono: czas, zaktualizowano: pozniej, notatka: '', wersja: 2, github: { status, ostatniaProba: pozniej, komunikat: 'Szczegóły próby.' } }]; };
     const bledy = (projekt = dane.projekty[0]) => wyliczStanProjektu(dane, projekt).uwaga.filter((rekord) => rekord.typ === 'FAILED_INTEGRATION');
     for (const [status, waga] of [['BLAD', 'MEDIUM'], ['BRAK_DOSTEPU', 'MEDIUM'], ['NIEZNALEZIONE', 'MEDIUM'], ['LIMIT', 'LOW'], ['OFFLINE', 'LOW']] as const) {
@@ -170,6 +170,10 @@ describe('Deterministyczny aktualny stan projektu', () => {
       expect(bledy(dane.projekty[1])).toEqual([]);
     }
     zeStanem('POLACZONE');
+    expect(bledy()).toEqual([]);
+    // Formularz pozwala usunąć adres po nieudanej próbie; alertu nie dałoby się wtedy zamknąć.
+    zeStanem('BLAD');
+    delete dane.polaczeniaRepozytoriow[0].adresZdalny;
     expect(bledy()).toEqual([]);
   });
   it('praca bez priorytetu jest przed niską, a po wysokiej', () => {

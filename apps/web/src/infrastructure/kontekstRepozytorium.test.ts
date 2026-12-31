@@ -211,15 +211,18 @@ describe('Wybiórczy ContextPack bez sieci i zapisu domeny', () => {
   it('opisuje rzeczywiste pochodzenie stanu repozytorium i nieudany odczyt', () => {
     const dane = daneProjektu();
     const niepewnosci = (zmiana: Partial<WyborKontekstu> = {}) => generujPakietKontekstu(dane, wybor(zmiana), czas).niepewnosci.join('\n');
-    expect(niepewnosci()).toContain('nie pochodzi z GitHub API');
+    expect(niepewnosci()).toContain('Wybrana obserwacja repozytorium nie pochodzi z GitHub API');
+    expect(niepewnosci()).not.toContain('żadnego commitu');
     expect(niepewnosci({ repozytoriumId: undefined, dowodIds: [] })).toContain('Nie wybrano repozytorium');
     const sha = 'a'.repeat(40);
     const tozsamosc = { identyfikator: 1, wlasciciel: 'przyklad', nazwa: 'repo1', adres: 'https://github.com/przyklad/repo1', domyslnaGalaz: 'main', widocznosc: 'public' as const, archiwalne: false };
     dane.polaczeniaRepozytoriow[0] = { ...polaczenie(), weryfikacja: 'GITHUB_API', github: { tozsamosc, status: 'LIMIT', ostatniaProba: pozniej, ostatniaObserwacja: czas, komunikat: 'Poczekaj.' } };
-    dane.migawkiRepozytoriow = [obserwacja('snapshot1', { commitSha: sha, zrodlo: 'GITHUB_API', weryfikacja: 'GITHUB_API', github: { tozsamosc, commity: [{ sha, opis: 'Zmiana', czas }], galezie: [{ nazwa: 'main', sha }], ograniczoneGalezie: false } })];
+    dane.migawkiRepozytoriow = [obserwacja('snapshot1', { commitSha: sha, zrodlo: 'GITHUB_API', weryfikacja: 'GITHUB_API', github: { tozsamosc, commity: [{ sha, opis: 'Zmiana', czas }], galezie: [{ nazwa: 'main', sha }], ograniczoneGalezie: false, historiaPobrana: czas }, zaobserwowano: pozniej })];
     dane.dowody = [];
     const opis = niepewnosci({ dowodIds: [] });
-    expect(opis).toContain(`odczytano z GitHub API ${czas}`);
+    // Późniejszy odczyt samych PR nie odświeża commitów.
+    expect(opis).toContain(`Commity i gałęzie odczytano z GitHub API ${czas}`);
+    expect(opis).not.toContain(`GitHub API ${pozniej}`);
     expect(opis).toContain(`(${pozniej}) nie powiodła się: Limit API`);
     expect(opis).not.toContain('nie pochodzi z GitHub API');
   });

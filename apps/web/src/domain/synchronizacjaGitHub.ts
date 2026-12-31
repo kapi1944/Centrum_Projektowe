@@ -25,8 +25,6 @@ export interface OdczytGitHub {
   tozsamosc: TozsamoscGitHub; commity: CommitRepozytorium[];
   galezie: { nazwa: string; sha: string }[]; ograniczoneGalezie: boolean;
 }
-/** Stany po nieudanym odczycie; zapisuje je synchronizacja razem z komunikatem dla użytkownika. */
-export const nieudaneStatusyGitHub: readonly StatusGitHub[] = ['BLAD', 'BRAK_DOSTEPU', 'NIEZNALEZIONE', 'LIMIT', 'OFFLINE'];
 export interface StanGitHub {
   tozsamosc?: TozsamoscGitHub; status: StatusGitHub; ostatniaProba: string;
   ostatniaObserwacja?: string; komunikat: string; ponowPo?: string;
@@ -122,6 +120,11 @@ export function sprawdzStanGitHub(wartosc: unknown): wartosc is StanGitHub {
     && czas(wartosc.ostatniaProba) && (wartosc.ostatniaObserwacja === undefined || (czas(wartosc.ostatniaObserwacja) && Date.parse(wartosc.ostatniaObserwacja) <= Date.parse(wartosc.ostatniaProba)))
     && typeof wartosc.komunikat === 'string' && (wartosc.ponowPo === undefined || czas(wartosc.ponowPo)) && (wartosc.tozsamosc === undefined || sprawdzTozsamoscGitHub(wartosc.tozsamosc))
     && (wartosc.status !== 'POLACZONE' || (!!wartosc.tozsamosc && !!wartosc.ostatniaObserwacja));
+}
+/** Ostatni odczyt, jeśli się nie udał. Po usunięciu adresu lub zmianie dostawcy zapisany stan dotyczy nieistniejącego już połączenia. */
+export function nieudanyOdczytGitHub(repo: PolaczenieRepozytorium): StanGitHub | null {
+  const nieudany = repo.dostawca === 'GITHUB' && !!repo.adresZdalny && !!repo.github && ['BLAD', 'BRAK_DOSTEPU', 'NIEZNALEZIONE', 'LIMIT', 'OFFLINE'].includes(repo.github.status);
+  return nieudany ? repo.github! : null;
 }
 export function statusPolaczenia(repo: PolaczenieRepozytorium, teraz: number): StatusGitHub {
   if (!repo.adresZdalny || repo.dostawca !== 'GITHUB') return 'NIEPOLACZONE';

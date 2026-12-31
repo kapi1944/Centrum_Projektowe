@@ -2,7 +2,7 @@ import type { DaneKopii } from './kopieZapasowe';
 import type { Projekt } from './modele';
 import type { Decyzja } from './ustalenia';
 import { porownajPriorytet, type Blokada, type ElementPracy, type OtwartePytanie } from './realizacja';
-import { nieudaneStatusyGitHub, statusyGitHub } from './synchronizacjaGitHub';
+import { nieudanyOdczytGitHub, statusyGitHub } from './synchronizacjaGitHub';
 
 export const typyUwagi = {
   BLOCKER: 'Bloker', DECISION_REQUIRED: 'Potrzebna decyzja', STALE_DECISION: 'Nieaktualna decyzja',
@@ -101,8 +101,8 @@ export function wyliczStanProjektu(dane: DaneKopii, projekt: Projekt): ObrazProj
         'Analiza wpisu wymaga rozstrzygnięcia', 'Zweryfikuj lub zastosuj aktualną analizę.', 'Preferowana analiza nie została zastosowana.', analiza.utworzono,
         [odnosnik(analiza.id, 'Zweryfikuj analizę', '/inbox')]);
     for (const repo of uporzadkuj(dane.polaczeniaRepozytoriow.filter((rekord) => rekord.projektIds.includes(projekt.id)))) {
-      const github = repo.github;
-      if (!github || !nieudaneStatusyGitHub.includes(github.status)) continue;
+      const github = nieudanyOdczytGitHub(repo);
+      if (!github) continue;
       // Limit API i brak sieci mijają same, więc nie konkurują z błędami wymagającymi poprawki.
       dodaj('FAILED_INTEGRATION', repo.id, `Nie odświeżono danych z GitHuba: ${repo.nazwa}`, github.komunikat,
         `Ostatnia synchronizacja zakończyła się stanem „${statusyGitHub[github.status]}”. Widoczne dane mogą być nieaktualne.`, github.ostatniaProba,
