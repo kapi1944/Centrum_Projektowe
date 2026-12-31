@@ -9,5 +9,5 @@ import './shared/style.css';
 const repozytorium = utworzRepozytoriumIndexedDb();
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><BrowserRouter><Aplikacja repozytorium={repozytorium} hub={hubLokalny} /></BrowserRouter></StrictMode>,
+  <StrictMode><BrowserRouter><Aplikacja repozytorium={repozytorium} hub={hubLokalny} czytnikZadan={hubLokalny} /></BrowserRouter></StrictMode>,
 );
