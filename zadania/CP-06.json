@@ -2,7 +2,7 @@
   "wersja": 1,
   "id": "CP-06",
   "tytul": "Widok zadań agentów z rejestru repozytorium",
-  "status": "W_TOKU",
+  "status": "ZAKONCZONE",
   "ryzyko": "R2",
   "wykonawca": {
     "agent": "claude-code",
@@ -40,27 +40,52 @@
   "kryteriaOdbioru": [
     {
       "opis": "Widok pokazuje wykonawcę, postęp kryteriów, testy, blokady, decyzje, recenzję i PR zadań ze wszystkich gałęzi",
-      "wynik": "NOT_TESTED"
+      "wynik": "PASS",
+      "dowod": "Przeglądarka na osobnej bazie (port 5183) z prawdziwym rejestrem; testy Huba i widoku"
     },
     {
       "opis": "Reguły rejestru są te same co w npm run zadania",
-      "wynik": "NOT_TESTED"
+      "wynik": "PASS",
+      "dowod": "Wspólny kod skrypty/zadania.mjs; testy remisu, scalenia i kolizji"
     },
     {
       "opis": "Odczyt nie uruchamia kodu z czytanego repozytorium i nie sięga do sieci",
-      "wynik": "NOT_TESTED"
+      "wynik": "PASS",
+      "dowod": "Próby obejścia recenzenta: 0 połączeń sieciowych; testy regresji"
     },
     {
       "opis": "Brak Huba, rejestru lub repozytorium oraz uszkodzone zadanie dają czytelny komunikat",
-      "wynik": "NOT_TESTED"
+      "wynik": "PASS",
+      "dowod": "Testy Huba i widoku"
     },
     {
       "opis": "Widok niczego nie zapisuje w danych aplikacji",
-      "wynik": "NOT_TESTED"
+      "wynik": "PASS",
+      "dowod": "Ocena kodu przez recenzenta; widok tylko odczytuje dane"
     }
   ],
-  "testy": [],
-  "recenzja": null,
+  "testy": [
+    {
+      "opis": "Testy web",
+      "wynik": "PASS",
+      "dowod": "367/367"
+    },
+    {
+      "opis": "Testy Huba, wszystkie pliki",
+      "wynik": "PASS",
+      "dowod": "43/43 lokalnie; nowy plik testów wejdzie do CI razem z CP-01"
+    },
+    {
+      "opis": "Lint, typy i build",
+      "wynik": "PASS",
+      "dowod": "bez błędów"
+    }
+  ],
+  "recenzja": {
+    "recenzent": "claude-subagent",
+    "wynik": "ZAAKCEPTOWANA",
+    "dowod": "Codex niedostępny (limit), zastępczo osobny agent tylko do odczytu; pięć rund, ostatnia na commicie 69eaa79; uwagi blokujące mają testy regresji"
+  },
   "zgodaUzytkownika": null,
   "blokady": [],
   "decyzje": [],
@@ -71,6 +96,10 @@
     {
       "czas": "2026-12-31T18:38:14Z",
       "zdarzenie": "Start"
+    },
+    {
+      "czas": "2026-12-31T20:15:02Z",
+      "zdarzenie": "Zakończone po zaakceptowanej recenzji"
     }
   ]
 }
