@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import type { StanKopii } from '../domain/hubLokalny';
 import { EtykietaStatusu, PrzyciskAkcji } from '../shared/Komponenty';
 import { House as IkonaStartu, LayoutGrid as IkonaProjektow, Inbox as IkonaSkrzynki, CircleAlert as IkonaUwagi, Database as IkonaDanych, ArrowUpRight as IkonaOtwierania, ListChecks as IkonaUstalen, History as IkonaKorekt, GitBranch as IkonaRepozytorium, PanelLeftClose as IkonaZwijania, PanelLeftOpen as IkonaRozwijania, Menu as IkonaMenu, X as IkonaZamkniecia } from 'lucide-react';
 
@@ -40,24 +41,26 @@ export function PasekBoczny({ zwiniety, przelacz, zamknijMenu, projektId }: {
   </aside>;
 }
 
-export function GornyPasek({ tytul, menuOtwarte, przelaczMenu, przyciskMenu }: {
-  tytul: string; menuOtwarte: boolean; przelaczMenu: () => void; przyciskMenu: RefObject<HTMLButtonElement | null>;
+export function GornyPasek({ tytul, menuOtwarte, przelaczMenu, przyciskMenu, kopia }: {
+  kopia?: StanKopii; tytul: string; menuOtwarte: boolean; przelaczMenu: () => void; przyciskMenu: RefObject<HTMLButtonElement | null>;
 }) {
   return <header className="gorny-pasek">
     <PrzyciskAkcji ref={przyciskMenu} className="przycisk-menu" wariant="drugorzedny" aria-label={menuOtwarte ? 'Zamknij menu' : 'Otwórz menu'} aria-expanded={menuOtwarte} aria-controls="nawigacja-glowna" onClick={przelaczMenu}>{menuOtwarte ? <IkonaZamkniecia size={20} aria-hidden="true" /> : <IkonaMenu size={20} aria-hidden="true" />}<span>Menu</span></PrzyciskAkcji>
     <div className="sciezka-ekranu"><span>Przestrzeń robocza</span><span aria-hidden="true">/</span><strong>{tytul}</strong></div>
-    <EtykietaStatusu ton="sukces">Dane lokalne</EtykietaStatusu>
+    {kopia?.rodzaj === 'BLAD'
+      ? <Link to="/dane" title={kopia.komunikat}><EtykietaStatusu ton="ostrzezenie">Brak aktualnej kopii</EtykietaStatusu></Link>
+      : <EtykietaStatusu ton={kopia?.rodzaj === 'ZAPISYWANIE' ? 'neutralny' : 'sukces'}>{kopia?.rodzaj === 'ZAPISANA' ? 'Kopia aktualna' : kopia?.rodzaj === 'ZAPISYWANIE' ? 'Zapisywanie kopii…' : 'Dane lokalne'}</EtykietaStatusu>}
   </header>;
 }
 
-export function PowlokaAplikacji({ children }: { children: ReactNode }) {
+export function PowlokaAplikacji({ children, kopia }: { children: ReactNode; kopia?: StanKopii }) {
   const [zwiniety, ustawZwiniety] = useState(false);
   const [menuOtwarte, ustawMenuOtwarte] = useState(false);
   const przyciskMenu = useRef<HTMLButtonElement>(null);
   const lokalizacja = useLocation();
-  const projektId = lokalizacja.pathname.match(/^\/projekty\/([^/]+)/)?.[1];
+  const projektId = lokalizacja.pathname.match(/^\/projekty\/(?!import$)([^/]+)/)?.[1];
   const tytul = projektId ? (lokalizacja.pathname.endsWith('/ustalenia') ? 'Ustalenia' : lokalizacja.pathname.endsWith('/korekty') ? 'Korekty' : lokalizacja.pathname.endsWith('/repozytoria') ? 'Repozytoria i kontekst' : 'Projekt')
-    : pozycjeNawigacji.find((pozycja) => pozycja.adres === lokalizacja.pathname)?.etykieta ?? 'Nieznana strona';
+    : lokalizacja.pathname === '/projekty/import' ? 'Import projektów' : pozycjeNawigacji.find((pozycja) => pozycja.adres === lokalizacja.pathname)?.etykieta ?? 'Nieznana strona';
 
   function zamknijMenu() {
     ustawMenuOtwarte(false);
@@ -67,14 +70,14 @@ export function PowlokaAplikacji({ children }: { children: ReactNode }) {
     if (zdarzenie.key === 'Escape' && menuOtwarte) { zamknijMenu(); przyciskMenu.current?.focus(); }
   }}>
     <a className="pomin-nawigacje" href="#tresc">Przejdź do treści</a>
-    <GornyPasek tytul={tytul} menuOtwarte={menuOtwarte} przelaczMenu={() => ustawMenuOtwarte(!menuOtwarte)} przyciskMenu={przyciskMenu} />
+    <GornyPasek kopia={kopia} tytul={tytul} menuOtwarte={menuOtwarte} przelaczMenu={() => ustawMenuOtwarte(!menuOtwarte)} przyciskMenu={przyciskMenu} />
     <PasekBoczny zwiniety={zwiniety} przelacz={() => ustawZwiniety(!zwiniety)} zamknijMenu={() => {
       zamknijMenu();
       if (menuOtwarte) document.getElementById('tresc')?.focus();
     }} projektId={projektId} />
     <div className="kolumna-robocza">
       <main id="tresc" tabIndex={-1}>{children}</main>
-      <footer className="stopka-aplikacji">Dane są przechowywane w tej przeglądarce. Usunięcie danych witryny usuwa także zapisane projekty, wpisy i historię. Możesz wykonać kopię zapasową na ekranie „Dane i kopie zapasowe”. Odczyt publicznego GitHub jest dostępny w repozytoriach projektu.</footer>
+      <footer className="stopka-aplikacji">Dane są przechowywane w tej przeglądarce. Usunięcie danych witryny usuwa także zapisane projekty, wpisy i historię. Gdy działa lokalny Hub, aplikacja sama zapisuje kopie na dysku; stan i kopie ręczne są na ekranie „Dane i kopie zapasowe”. Odczyt publicznego GitHub jest dostępny w repozytoriach projektu.</footer>
     </div>
   </div>;
 }

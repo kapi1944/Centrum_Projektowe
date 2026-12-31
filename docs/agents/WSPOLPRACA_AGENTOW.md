@@ -12,7 +12,7 @@ Przyjęte przez użytkownika 2026-12-31. Zasady skrócone są w [AGENTS.md](../.
 5. **Zamknięcie.** Wpisz wyniki kryteriów i testów, recenzję, status `ZAKONCZONE` i scal PR po zielonym `quality`. `ZAKONCZONE` znaczy „gotowe do scalenia”; dowodem scalenia jest obecność pliku na `main`. Do tego czasu pliki pozostają zajęte. PR można otworzyć wcześniej, ale do zamknięcia zadania kontrola `zasady` będzie czerwona. Ukończonego zadania nie otwiera się ponownie: dalsza praca dostaje nowe ID.
 6. **Sprzątanie.** Zdalną gałąź usuwa GitHub. Worktree usuń przez `git worktree remove <ścieżka>` bez `--force`: Git odmówi, gdy są niezapisane zmiany. Lokalną gałąź usuwa się wyłącznie przez `git branch -d`, które odmawia dla niescalonej. W Claude Code strażnik blokuje usuwanie gałęzi, więc robi to użytkownik.
 
-Serwer deweloperski na 5183 nie ma dostępu do Huba, dopóki zadanie CP-00.3 nie doda własnego Huba. Funkcje Huba oznaczaj do tego czasu `NOT_TESTED` i nie sprawdzaj ich na porcie 5173 użytkownika.
+Aplikację sprawdzaj przez `npm run dev:agent`: web na 5183, własny Hub na 3101 i osobny folder kopii. Nie sprawdzaj niczego na porcie 5173 ani 3001 użytkownika.
 
 Obszary wspólne to zależności npm (każdy `package.json`), konfiguracja globalna (`.github`, `.claude`, `.agents`, `AGENTS.md`, `CLAUDE.md`), schemat danych i `packages/contracts`. Zajmuje je naraz jedno zadanie i musi wymienić taki plik w zakresie wprost; samo `apps/hub/**` nie wystarcza do zmiany `apps/hub/package.json`.
 

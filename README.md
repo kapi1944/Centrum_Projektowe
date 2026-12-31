@@ -36,14 +36,15 @@ powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1 -Autostar
 - Ustalenia i analiza wpływu; korekty, propozycje zmian i rewizje planu wymagające zatwierdzenia.
 - „Wymaga uwagi”: projekcja rzeczywistych danych, filtry projektu, typu i wagi, odnośniki do źródeł.
 - Repozytoria projektu, dowody, migawki, generator kontekstu oraz istniejący ręcznie uruchamiany odczyt publicznego GitHub. R1 nie dodaje integracji ani automatyzacji.
-- Ręczny eksport, sprawdzenie, scalanie i atomowe zastąpienie kopii zapasowej.
+- Import projektów z dysku: skan folderów z repozytoriami Git, podgląd i wybór; status projektu wybiera użytkownik.
+- Automatyczne kopie na dysku po uruchomieniu i po każdej zmianie oraz przywracanie z nich. Nadal działa ręczny eksport, sprawdzenie, scalanie i atomowe zastąpienie.
 - Zwijany sidebar, kontekstowe moduły projektu, górny pasek i menu mobilne. Wszystkie wcześniejsze trasy zachowane.
 
 ## Dane i prywatność
 
-IndexedDB **v8**, **19 magazynów**, backup **v5** z obsługą importu v1–v4. R1 nie zmienia schematu, formatu kopii ani reguł domenowych. Dane są przypisane do przeglądarki, profilu i originu. Usunięcie danych witryny usuwa także projekty i historię. Wykonuj ręczne kopie na ekranie „Dane i kopie zapasowe” (`/dane`); pliki zawierają jawne prywatne treści.
+IndexedDB **v8**, **19 magazynów**, backup **v5** z obsługą importu v1–v4. R1 nie zmienia schematu, formatu kopii ani reguł domenowych. Dane są przypisane do przeglądarki, profilu i originu. Usunięcie danych witryny usuwa także projekty i historię. Gdy działa Hub, aplikacja sama zapisuje kopie w `%USERPROFILE%\CentrumProjektowe\kopie`; stan, przywracanie i ręczny eksport są na ekranie „Dane i kopie zapasowe” (`/dane`). Pliki zawierają jawne prywatne treści i leżą na tym samym dysku, więc co jakiś czas skopiuj ten folder na inny nośnik.
 
-Brak kont, szyfrowania, automatycznej synchronizacji między kartami i service workera. Dane projektowe są lokalne; istniejący odczyt publicznego GitHub wykonuje zapytania sieciowe na żądanie. Hub nie zapisuje danych i nie wysyła ich do sieci. Jego jedyna funkcja dla aplikacji to odczyt stanu lokalnych repozytoriów git (`POST /repozytorium/status`, tylko z `http://127.0.0.1:5173`); wynik nie jest zapisywany w bazie. Opis: [ADR 0008](docs/adr/0008-lokalny-odczyt-git-przez-hub.md).
+Brak kont, szyfrowania, automatycznej synchronizacji między kartami i service workera. Dane projektowe są lokalne; istniejący odczyt publicznego GitHub wykonuje zapytania sieciowe na żądanie. Hub nie wysyła danych do sieci i odpowiada tylko aplikacji z `http://127.0.0.1:5173`. Odczytuje stan lokalnych repozytoriów Git ([ADR 0008](docs/adr/0008-lokalny-odczyt-git-przez-hub.md)), skanuje wskazane foldery i zapisuje kopie eksportu ([ADR 0009](docs/adr/0009-kopie-lokalne-i-skan-przez-hub.md)).
 
 ## Workspaces i weryfikacja
 
@@ -56,6 +57,8 @@ npm test
 npm run build
 npm run preview
 ```
+
+`npm run dev:agent` uruchamia odizolowane środowisko do prac i testów: web na porcie 5183, Hub na 3101 i osobny folder kopii. Aplikacja użytkownika (5173, 3001) pozostaje nietknięta.
 
 Build web zawiera również kontrolę TypeScript. `npm run dev:hub` uruchamia Hub; po buildzie użyj `npm start --workspace=@centrum-projektowe/hub`. Testy jsdom/fake-indexeddb nie zastępują walidacji na urządzeniu fizycznym.
 

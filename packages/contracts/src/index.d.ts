@@ -73,3 +73,37 @@ export interface WpisKolejkiIntegracji {
   lastError?: string;
   receipt?: Extract<WynikWysylkiIntegracji, { status: 'DELIVERED' }>;
 }
+
+// Automatyczne kopie: Hub zapisuje pełny eksport aplikacji w prywatnym katalogu użytkownika, poza repozytorium.
+export interface OpisKopiiLokalnej {
+  nazwa: string;
+  zapisano: string;
+  rozmiar: number;
+}
+export type WynikKopiiLokalnej =
+  | { status: 'ZAPISANO' | 'BEZ_ZMIAN'; kopia: OpisKopiiLokalnej; katalog: string }
+  | { status: 'BLAD'; komunikat: string };
+export type ListaKopiiLokalnych =
+  | { status: 'ODCZYTANO'; kopie: OpisKopiiLokalnej[]; katalog: string }
+  | { status: 'BLAD'; komunikat: string };
+
+// Skan wskazanych katalogów w poszukiwaniu repozytoriów Git. Tylko odczyt, bez sieci.
+export interface ZnalezioneRepozytorium {
+  sciezka: string;
+  folder: string;
+  rodzaj: 'REPOZYTORIUM' | 'WORKTREE';
+  zdalnyUrl: string | null;
+  glownaGalaz: string | null;
+  galaz: string | null;
+  commitSha: string | null;
+  ostatniCommit: string | null;
+  zmiany: number;
+  nieSledzone: number;
+  technologie: string[];
+  dokumentacja: string[];
+}
+export interface WynikSkanu {
+  status: 'ODCZYTANO';
+  repozytoria: ZnalezioneRepozytorium[];
+  ostrzezenia: string[];
+}

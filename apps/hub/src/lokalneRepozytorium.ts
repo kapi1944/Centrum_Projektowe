@@ -18,7 +18,7 @@ class BladOdczytuLokalnego extends Error {
 type Nadpisanie = [klucz: string, wartosc: string];
 
 // Konfiguracja czytanego repozytorium może wskazywać programy, które git uruchamia przy zwykłym `status`.
-const stalaOchrona: Nadpisanie[] = [['core.fsmonitor', 'false'], ['core.hooksPath', process.platform === 'win32' ? 'NUL' : '/dev/null']];
+const stalaOchrona: Nadpisanie[] = [['core.fsmonitor', 'false'], ['log.showSignature', 'false'], ['core.hooksPath', process.platform === 'win32' ? 'NUL' : '/dev/null']];
 
 // Filtry zdefiniowane w samym repozytorium są wyłączane; globalne (np. Git LFS) należą do użytkownika i zostają.
 async function wylaczenieFiltrow(sciezka: string): Promise<Nadpisanie[]> {
@@ -40,10 +40,12 @@ async function wylaczenieFiltrow(sciezka: string): Promise<Nadpisanie[]> {
 }
 
 // Wyłącznie polecenia odczytu. GIT_OPTIONAL_LOCKS=0 nie zapisuje indeksu przy `status`; LC_ALL=C ujednolica komunikaty.
-function uruchomGit(sciezka: string, argumenty: string[], nadpisania: Nadpisanie[] = []): Promise<string> {
+// W niepełnym klonie git sam dociąga brakujące obiekty, także programem z core.sshCommand. GIT_NO_LAZY_FETCH działa od git 2.45,
+// a GIT_ALLOW_PROTOCOL z nieistniejącym protokołem blokuje każdy transport także w starszych wersjach.
+export function uruchomGit(sciezka: string, argumenty: string[], nadpisania: Nadpisanie[] = []): Promise<string> {
   const ustawienia: Nadpisanie[] = [...stalaOchrona, ...nadpisania];
   // Zmienne GIT_CONFIG_* mają pierwszeństwo przed konfiguracją repozytorium i przyjmują także nazwy zawierające "=".
-  const srodowisko: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C', GIT_CONFIG_COUNT: String(ustawienia.length) };
+  const srodowisko: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: 'brak', LC_ALL: 'C', GIT_CONFIG_COUNT: String(ustawienia.length) };
   ustawienia.forEach(([klucz, wartosc], i) => {
     srodowisko[`GIT_CONFIG_KEY_${i}`] = klucz;
     srodowisko[`GIT_CONFIG_VALUE_${i}`] = wartosc;

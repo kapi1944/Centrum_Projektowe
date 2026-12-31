@@ -11,11 +11,11 @@ const pusteDane: DaneProjektu = {
 
 export function Projekty({ projekty, dodajProjekt }: {
   projekty: Projekt[];
-  dodajProjekt: (dane: DaneProjektu) => Promise<void>;
+  dodajProjekt: (dane: DaneProjektu) => Promise<unknown>;
 }) {
   const [numerFormularza, ustawNumerFormularza] = useState(0);
   return <>
-    <NaglowekSekcji poziom={1} tytul="Projekty" opis="Twoje prywatne projekty i miejsce na ich dalszy rozwój." />
+    <NaglowekSekcji poziom={1} tytul="Projekty" opis="Twoje prywatne projekty i miejsce na ich dalszy rozwój."><Link className="glowna-akcja" to="/projekty/import">Importuj z dysku</Link></NaglowekSekcji>
     <FormularzProjektu key={numerFormularza} poczatkoweDane={pusteDane} etykietaPrzycisku="Dodaj projekt" zapiszDane={async (dane) => {
       await dodajProjekt(dane);
       ustawNumerFormularza((poprzedni) => poprzedni + 1);

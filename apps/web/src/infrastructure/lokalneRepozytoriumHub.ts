@@ -1,10 +1,10 @@
 import { sprawdzWynikLokalny, type WynikSprawdzeniaLokalnego } from '../domain/lokalneRepozytorium';
 
-// Lokalny Hub z launchera lub `npm run dev:hub`; adres i port zgodne z apps/hub.
-export const adresLokalnegoHuba = 'http://127.0.0.1:3001';
+// Lokalny Hub z launchera lub `npm run dev:hub`; adres i port zgodne z apps/hub. Zmienną ustawia tylko `npm run dev:agent`.
+export const adresLokalnegoHuba: string = import.meta.env?.VITE_ADRES_HUBA || 'http://127.0.0.1:3001';
 const limitCzasuHuba = 8000;
 
-// Jedyne połączenie web z Hubem: odczyt wskazanego folderu, bez zapisu i bez sieci.
+// Odczyt wskazanego folderu, bez zapisu i bez sieci. Kopie i skan: hubLokalny.ts.
 export async function sprawdzLokalneRepozytorium(sciezka: string, sygnal?: AbortSignal): Promise<WynikSprawdzeniaLokalnego> {
   const kontroler = new AbortController();
   const przerwij = () => kontroler.abort();
