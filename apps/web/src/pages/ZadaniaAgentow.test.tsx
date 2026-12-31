@@ -26,7 +26,7 @@ async function otworz(repozytoria: PolaczenieRepozytorium[], odpowiedzi: Record<
 }
 
 it('pokazuje aktywne zadania z postępem, blokadą, decyzją i PR, a zakończone dopiero na żądanie', async () => {
-  const { repozytorium, przed, zadaniaAgentow, osoba } = await otworz([polaczenie('r1', 'C:\\r1')], { 'C:\\r1': { status: 'ODCZYTANO', czas, uwagi: [], zadania: [
+  const { repozytorium, przed, zadaniaAgentow, osoba } = await otworz([polaczenie('r1', 'C:\\r1')], { 'C:\\r1': { status: 'ODCZYTANO', katalogGit: 'c:\\r\\.git', czas, uwagi: [], zadania: [
     zadanie('CP-01', { status: 'ZABLOKOWANE', blokady: ['Brak dostępu'], decyzje: ['Który wariant?'], pr: 12, recenzja: { recenzent: 'claude-code', wynik: 'UWAGI' } }),
     zadanie('CP-02', { status: 'ZAKONCZONE', czekaNaScalenie: true }), zadanie('CP-03', { status: 'ZAKONCZONE' })] } });
   const karta = await screen.findByRole('article', { name: 'Zadanie CP-01' });
@@ -36,7 +36,9 @@ it('pokazuje aktywne zadania z postępem, blokadą, decyzją i PR, a zakończone
   expect(within(screen.getByRole('article', { name: 'Zadanie CP-02' })).getByText('Czeka na scalenie')).toBeVisible();
   expect(screen.queryByRole('article', { name: 'Zadanie CP-03' })).not.toBeInTheDocument();
   await osoba.click(screen.getByRole('checkbox', { name: /Pokaż też planowane/ }));
-  expect(screen.getByRole('article', { name: 'Zadanie CP-03' })).toBeInTheDocument();
+  // Scalone zadanie niczego już nie rezerwuje.
+  expect(within(screen.getByRole('article', { name: 'Zadanie CP-03' })).getByText('Zakres zadania')).toBeInTheDocument();
+  expect(within(screen.getByRole('article', { name: 'Zadanie CP-02' })).getByText('Zajęte pliki')).toBeInTheDocument();
   await osoba.click(screen.getByRole('button', { name: 'Odśwież' }));
   await waitFor(() => expect(zadaniaAgentow).toHaveBeenCalledTimes(2));
   expect((await repozytorium.eksportujKopie()).data).toEqual(przed);
@@ -44,10 +46,16 @@ it('pokazuje aktywne zadania z postępem, blokadą, decyzją i PR, a zakończone
 
 it('oddziela błąd, brak rejestru i uwagi jednego repozytorium od pozostałych', async () => {
   await otworz([polaczenie('r1', 'C:\\r1'), polaczenie('r2', 'C:\\r2'), polaczenie('r3', 'C:\\r3')], {
-    'C:\\r1': { status: 'BLAD', komunikat: 'Folder nie istnieje.' }, 'C:\\r2': { status: 'BRAK_REJESTRU' }, 'C:\\r3': { status: 'ODCZYTANO', czas, zadania: [], uwagi: ['Kolizja rezerwacji CP-01 i CP-02'] } });
+    'C:\\r1': { status: 'BLAD', komunikat: 'Folder nie istnieje.' }, 'C:\\r2': { status: 'BRAK_REJESTRU' }, 'C:\\r3': { status: 'ODCZYTANO', katalogGit: 'c:\\r\\.git', czas, zadania: [], uwagi: ['Kolizja rezerwacji CP-01 i CP-02'] } });
   expect(await screen.findByText('Repo r1: Folder nie istnieje.')).toHaveAttribute('role', 'alert');
   expect(screen.getByText(/Bez rejestru zadań.*Repo r2/)).toBeInTheDocument();
   expect(within(screen.getByRole('region', { name: 'Zadania: Repo r3' })).getByText('Kolizja rezerwacji CP-01 i CP-02')).toBeInTheDocument();
+});
+
+it('liczy raz zadania repozytorium zapisanego jako kilka worktree', async () => {
+  const rejestr: OdczytZadan = { status: 'ODCZYTANO', katalogGit: 'c:\\r\\.git', czas, uwagi: [], zadania: [zadanie('CP-01', { blokady: ['Brak dostępu'] })] };
+  await otworz([polaczenie('r1', 'C:\\r1'), polaczenie('r2', 'C:\\r2')], { 'C:\\r1': rejestr, 'C:\\r2': rejestr });
+  expect(await screen.findAllByRole('article', { name: 'Zadanie CP-01' })).toHaveLength(1);
 });
 
 it('bez lokalnych repozytoriów prowadzi do importu', async () => {

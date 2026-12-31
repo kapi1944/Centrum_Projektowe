@@ -53,6 +53,6 @@ export const hubLokalny: HubLokalny & CzytnikZadanAgentow = {
   listaKopii: () => zapytaj('/kopie/lista', {}, 8000, (dane) => dane.status === 'ODCZYTANO' && Array.isArray(dane.kopie) && dane.kopie.every(opisKopii) && tekst(dane.katalog)),
   odczytajKopie: (nazwa) => zapytaj('/kopie/odczyt', { nazwa }, 30_000, (dane) => dane.status === 'ODCZYTANO' && tekst(dane.tresc)),
   zadaniaAgentow: (sciezka) => zapytaj('/repozytorium/zadania', { sciezka }, 60_000, (dane) => dane.status === 'BRAK_REJESTRU'
-    || (dane.status === 'ODCZYTANO' && Array.isArray(dane.zadania) && dane.zadania.every(zadanieAgenta) && listaTekstow(dane.uwagi) && Number.isFinite(Date.parse(String(dane.czas))))),
+    || (dane.status === 'ODCZYTANO' && tekst(dane.katalogGit) && Array.isArray(dane.zadania) && dane.zadania.every(zadanieAgenta) && listaTekstow(dane.uwagi) && Number.isFinite(Date.parse(String(dane.czas))))),
   skanuj: (katalogi) => zapytaj('/repozytoria/skan', { katalogi }, 120_000, (dane) => dane.status === 'ODCZYTANO' && Array.isArray(dane.repozytoria) && dane.repozytoria.every(znalezione) && listaTekstow(dane.ostrzezenia)),
 };

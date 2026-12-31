@@ -13,7 +13,7 @@ export const STATUSY = ['PLANOWANE', 'W_TOKU', 'RECENZJA', 'ZABLOKOWANE', 'ZAKON
 export const RYZYKA = ['R0', 'R1', 'R2', 'R3'];
 export const WYNIKI = ['PASS', 'FAIL', 'BLOCKED', 'NOT_TESTED'];
 // Ukończone zadanie trzyma pliki, dopóki nie jest na main; `czekaNaScalenie` ustala zbierzZGalezi.
-const rezerwuje = (z) => ['W_TOKU', 'RECENZJA', 'ZABLOKOWANE'].includes(z.status) || (z.status === 'ZAKONCZONE' && z.czekaNaScalenie === true);
+export const rezerwuje = (z) => ['W_TOKU', 'RECENZJA', 'ZABLOKOWANE'].includes(z.status) || (z.status === 'ZAKONCZONE' && z.czekaNaScalenie === true);
 const WZOR_ID = /^[A-Z]{2,5}-\d{2,}(\.\d+)*$/;
 const WZOR_SCIEZKI = /^(?:(?!\.{1,2}\/)[^*\\:/]+\/)*(?!\.{1,2}(?:\/|$))[^*\\:/]+(?:\/\*\*)?$/;
 // Zmiana wyłącznie w tych miejscach (R0) nie wymaga pliku zadania.

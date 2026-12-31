@@ -82,3 +82,61 @@ testuj('nie uruchamia skryptu z czytanego repozytorium', async () => {
   sprawdz.equal((await odczytajZadaniaAgentow({ sciezka: repo })).status, 'ODCZYTANO');
   sprawdz.equal(existsSync(znacznik), false);
 });
+
+testuj('odrzuca ścieżkę sieciową bez sięgania do niej', async () => {
+  for (const sciezka of ['\\\\serwer.invalid\\udzial', '//serwer.invalid/udzial', '\\\\?\\UNC\\serwer.invalid\\udzial', ' \\\\serwer.invalid\\udzial']) {
+    const wynik = await odczytajZadaniaAgentow({ sciezka });
+    sprawdz.match(wynik.status === 'BLAD' ? wynik.komunikat : '', /bez ścieżek sieciowych/);
+  }
+});
+
+testuj('nie pokazuje zadań repozytorium nadrzędnego przy uszkodzonym .git', async () => {
+  const repo = await repozytorium();
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
+  await mkdir(join(repo, 'podprojekt', '.git'), { recursive: true });
+  sprawdz.equal((await odczytajZadaniaAgentow({ sciezka: join(repo, 'podprojekt') })).status, 'BLAD');
+});
+
+testuj('zgłasza plik bez lokalnej treści i zadanie z za długą listą', async () => {
+  const repo = await repozytorium();
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
+  const blob = git(repo, 'rev-parse', 'HEAD:zadania/CP-01.json').trim();
+  await rm(join(repo, '.git', 'objects', blob.slice(0, 2), blob.slice(2)), { force: true });
+  let wynik = await odczytajZadaniaAgentow({ sciezka: repo });
+  sprawdz.match(wynik.status === 'ODCZYTANO' ? wynik.uwagi[0] : '', /CP-01\.json na main: lokalne repozytorium nie ma treści pliku/);
+
+  const inne = await repozytorium();
+  await zapisz(inne, 'CP-02.json', zadanie('CP-02', { testy: Array.from({ length: 101 }, (_, i) => ({ opis: `T${i}`, wynik: i === 100 ? 'FAIL' : 'PASS' })) }));
+  wynik = await odczytajZadaniaAgentow({ sciezka: inne });
+  sprawdz.match(wynik.status === 'ODCZYTANO' ? wynik.uwagi[0] : '', /CP-02\.json na main: lista ma ponad 100 pozycji/);
+});
+
+testuj('czyta plik z BOM i rozpoznaje worktree tego samego repozytorium', async () => {
+  const repo = await repozytorium();
+  await zapisz(repo, 'CP-01.json', `\uFEFF${JSON.stringify(zadanie('CP-01'))}`);
+  const drugi = `${repo}-worktree`;
+  katalogiTestowe.push(drugi);
+  git(repo, 'worktree', 'add', drugi, '-b', 'drugi');
+  const [a, b] = await Promise.all([repo, drugi].map((sciezka) => odczytajZadaniaAgentow({ sciezka })));
+  if (a.status !== 'ODCZYTANO' || b.status !== 'ODCZYTANO') return sprawdz.fail('Oczekiwano rejestru.');
+  sprawdz.equal(a.zadania.length, 1);
+  sprawdz.equal(a.katalogGit, b.katalogGit);
+});
+
+testuj('mówi o pominiętych gałęziach także wtedy, gdy nie znalazł zadań', async () => {
+  const repo = await repozytorium();
+  const commit = git(repo, 'rev-parse', 'HEAD').trim();
+  execFileSync('git', ['-C', repo, 'update-ref', '--stdin'], { input: Array.from({ length: 200 }, (_, i) => `create refs/heads/g${i} ${commit}\n`).join('') });
+  const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
+  sprawdz.match(wynik.status === 'ODCZYTANO' ? wynik.uwagi[0] : '', /Odczytano tylko 200 z 201 gałęzi/);
+});
+
+testuj('przy zbyt wielu ścieżkach pomija porównanie i mówi o tym', async () => {
+  const repo = await repozytorium();
+  await mkdir(join(repo, 'zadania'));
+  for (let i = 10; i < 31; i += 1) await writeFile(join(repo, 'zadania', `CP-${i}.json`), JSON.stringify(zadanie(`CP-${i}`, { zakres: Array.from({ length: 100 }, (_, n) => `wspolne/${n}`) })));
+  git(repo, 'add', '.');
+  git(repo, 'commit', '-m', 'wiele');
+  const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
+  sprawdz.deepEqual(wynik.status === 'ODCZYTANO' ? wynik.uwagi : [], ['Nie sprawdzono kolizji rezerwacji: aktywne zadania mają ponad 2000 ścieżek.']);
+});

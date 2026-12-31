@@ -16,7 +16,7 @@ describe('Klient lokalnego Huba', () => {
   it('przyjmuje rejestr zadań i jego brak, a odrzuca zadanie o nieznanym statusie', async () => {
     const zadanie = { id: 'CP-01', tytul: 'Próba', status: 'W_TOKU', ryzyko: 'R1', agent: 'codex', rola: 'wykonawca', galaz: null, zakres: [], zaleznosci: [], kryteria: [{ opis: 'A', wynik: 'PASS' }], testy: [],
       recenzja: null, blokady: [], decyzje: [], nastepneKroki: [], pr: null, ostatnieZdarzenie: { czas: '2026-12-31T10:00:00Z', zdarzenie: 'Start' }, czekaNaScalenie: false };
-    const rejestr = { status: 'ODCZYTANO', zadania: [zadanie], uwagi: [], czas: '2026-12-31T10:00:00.000Z' };
+    const rejestr = { status: 'ODCZYTANO', katalogGit: 'c:\\x\\.git', zadania: [zadanie], uwagi: [], czas: '2026-12-31T10:00:00.000Z' };
     odpowiedz(rejestr);
     expect(await hubLokalny.zadaniaAgentow('C:\\x')).toEqual(rejestr);
     odpowiedz({ status: 'BRAK_REJESTRU' });

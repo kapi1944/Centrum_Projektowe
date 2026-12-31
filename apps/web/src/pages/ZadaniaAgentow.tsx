@@ -4,7 +4,7 @@ import { Bot as IkonaAgenta, CircleAlert as IkonaBlokady, GitPullRequest as Ikon
 import type { Projekt } from '../domain/modele';
 import type { PolaczenieRepozytorium } from '../domain/kontekstRepozytorium';
 import { rozpoznajAdresGitHub } from '../domain/synchronizacjaGitHub';
-import { czyAktywne, miejscaZadan, statusyZadania, wynikiKontroli, type CzytnikZadanAgentow, type KontrolaZadania, type MiejsceZadan, type OdczytZadan, type ZadanieAgenta } from '../domain/zadaniaAgentow';
+import { czyAktywne, miejscaZadan, polaczOdczyty, statusyZadania, wynikiKontroli, type CzytnikZadanAgentow, type KontrolaZadania, type MiejsceZadan, type OdczytZadan, type ZadanieAgenta } from '../domain/zadaniaAgentow';
 import { formatujDate } from '../shared/formatujDate';
 import { EtykietaStatusu, KafelekMetryki, Karta, NaglowekSekcji, PrzyciskAkcji, PustyStan } from '../shared/Komponenty';
 
@@ -37,7 +37,7 @@ function KartaZadania({ zadanie, adres }: { zadanie: ZadanieAgenta; adres?: stri
     <small>{formatujDate(zadanie.ostatnieZdarzenie.czas)}: {zadanie.ostatnieZdarzenie.zdarzenie}</small>
     <details><summary>Szczegóły zadania {zadanie.id}</summary>
       <ListaKontroli tytul="Kryteria odbioru" kontrole={zadanie.kryteria} /><ListaKontroli tytul="Testy" kontrole={zadanie.testy} />
-      <h4>Zajęte pliki</h4><ul>{zadanie.zakres.map((sciezka) => <li key={sciezka}><code>{sciezka}</code></li>)}</ul>
+      <h4>{czyAktywne(zadanie) ? 'Zajęte pliki' : 'Zakres zadania'}</h4><ul>{zadanie.zakres.map((sciezka) => <li key={sciezka}><code>{sciezka}</code></li>)}</ul>
       <p>Gałąź: {zadanie.galaz ?? 'brak'} · Zależy od: {zadanie.zaleznosci.join(', ') || 'niczego'}</p>
     </details>
   </Karta>;
@@ -58,7 +58,7 @@ export function ZadaniaAgentow({ projekty, repozytoria, czytnik }: { projekty: P
   const trwa = !!czytnik && miejsca.length > 0 && (odczyty?.miejsca !== miejsca || odczyty.numer !== numer);
   // Przy odświeżaniu poprzedni wynik zostaje na ekranie, dopóki nie przyjdzie nowy.
   const pary = (odczyty?.miejsca ?? []).map((miejsce, indeks) => ({ miejsce, odczyt: odczyty!.wyniki[indeks]! }));
-  const odczytane = pary.flatMap(({ miejsce, odczyt }) => odczyt.status === 'ODCZYTANO' ? [{ miejsce, odczyt }] : []);
+  const odczytane = polaczOdczyty(pary);
   const bledy = pary.flatMap(({ miejsce, odczyt }) => odczyt.status === 'BLAD' ? [{ miejsce, komunikat: odczyt.komunikat }] : []);
   const bezRejestru = pary.filter(({ odczyt }) => odczyt.status === 'BRAK_REJESTRU').map(({ miejsce }) => miejsce.nazwa);
   const aktywne = odczytane.flatMap(({ odczyt }) => odczyt.zadania.filter(czyAktywne));
@@ -83,7 +83,7 @@ export function ZadaniaAgentow({ projekty, repozytoria, czytnik }: { projekty: P
         const widoczne = odczyt.zadania.filter((zadanie) => wszystkie || czyAktywne(zadanie));
         return <section key={miejsce.sciezka} aria-label={`Zadania: ${miejsce.nazwa}`}>
           <NaglowekSekcji tytul={miejsce.nazwa} opis={`Odczytano ${formatujDate(odczyt.czas)}`}><span>{miejsce.projekty.map((projekt) => <Link key={projekt.id} to={`/projekty/${projekt.id}`}>{projekt.nazwa}</Link>)}</span></NaglowekSekcji>
-          {odczyt.uwagi.length > 0 && <div role="alert"><strong>Rejestr wymaga poprawy</strong><ul>{odczyt.uwagi.map((uwaga) => <li key={uwaga}>{uwaga}</li>)}</ul></div>}
+          {odczyt.uwagi.length > 0 && <div role="alert"><strong>Uwagi do rejestru</strong><ul>{odczyt.uwagi.map((uwaga) => <li key={uwaga}>{uwaga}</li>)}</ul></div>}
           {widoczne.length ? <div className="siatka-zadan">{widoczne.map((zadanie) => <KartaZadania key={zadanie.id} zadanie={zadanie} adres={miejsce.adres} />)}</div> : <PustyStan>Brak aktywnych zadań.</PustyStan>}
         </section>;
       })}

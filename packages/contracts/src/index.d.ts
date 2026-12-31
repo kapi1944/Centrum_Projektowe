@@ -132,6 +132,7 @@ export interface ZadanieAgenta {
   czekaNaScalenie: boolean;
 }
 export type RejestrZadanAgentow =
-  | { status: 'ODCZYTANO'; zadania: ZadanieAgenta[]; uwagi: string[]; czas: string }
+  // `katalogGit` jest wspólny dla wszystkich worktree jednego repozytorium, więc rozpoznaje powtórzony rejestr.
+  | { status: 'ODCZYTANO'; katalogGit: string; zadania: ZadanieAgenta[]; uwagi: string[]; czas: string }
   | { status: 'BRAK_REJESTRU' }
   | { status: 'BLAD'; komunikat: string };

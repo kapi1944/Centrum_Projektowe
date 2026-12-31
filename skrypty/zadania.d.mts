@@ -10,5 +10,7 @@ export interface ZadanieRejestru extends ZapisZadania { zrodlo: string; czekaNaS
 /** Pusta lista oznacza, że wartość jest poprawnym zapisem zadania. */
 export function sprawdzZadanie(zadanie: unknown, nazwaPliku: string): string[];
 export function zlozRejestr(zapisy: { z: ZapisZadania; ref: string }[], bledy: { plik: string; opis: string }[]): { zadania: ZadanieRejestru[]; sprzeczne: string[]; bledy: string[] };
+/** Czy zadanie zajmuje teraz swoje pliki. */
+export function rezerwuje(zadanie: ZadanieRejestru): boolean;
 export function znajdzKolizje(zadania: ZadanieRejestru[]): string[];
 export function znajdzNiespelnioneZaleznosci(zadania: ZadanieRejestru[]): string[];
