@@ -156,8 +156,8 @@ function wczytajZGita(korzen, ref) {
     try {
       const z = JSON.parse(git(korzen, 'show', `${ref}:${plik}`));
       const wynik = sprawdzZadanie(z, plik.slice('zadania/'.length));
-      if (wynik.length === 0) zadania.push(z); else bledy.push(`${ref}: ${wynik.join('; ')}`);
-    } catch { bledy.push(`${ref}: ${plik}: niepoprawny JSON`); }
+      if (wynik.length === 0) zadania.push(z); else bledy.push({ plik, opis: `${ref}: ${wynik.join('; ')}` });
+    } catch { bledy.push({ plik, opis: `${ref}: ${plik}: niepoprawny JSON` }); }
   }
   return { zadania, bledy };
 }
@@ -170,11 +170,11 @@ export function znajdzSprzeczneId(zapisy) {
 }
 
 /**
- * Obowiązujący zapis każdego zadania. Zamknięte na main jest ostateczne; poza tym liczy się najnowsza historia,
+ * Obowiązujący zapis każdego zadania. Zamknięte na main jest ostateczne, a plan nie zasłania rozpoczętej pracy; poza tym liczy się najnowsza historia,
  * a przy równym czasie zapis z własnej gałęzi zadania, bo main może mieć jeszcze stary plan.
  */
 export function wybierzObowiazujace(zapisy) {
-  const ranga = ({ z, ref }) => [Number(ref.endsWith('/main') && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)), ostatniCzas(z), Number(Boolean(z.galaz) && ref.endsWith(`/${z.galaz}`))];
+  const ranga = ({ z, ref }) => [Number(ref.endsWith('/main') && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)), Number(z.status !== 'PLANOWANE'), ostatniCzas(z), Number(Boolean(z.galaz) && ref.endsWith(`/${z.galaz}`))];
   const wybrane = new Map();
   for (const zapis of zapisy) {
     const znany = wybrane.get(zapis.z.id);
@@ -195,7 +195,9 @@ export function zbierzZGalezi(korzen) {
     zapisy.push(...odczyt.zadania.map((z) => ({ z, ref })));
     bledy.push(...odczyt.bledy);
   }
-  return { zadania: wybierzObowiazujace(zapisy), sprzeczne: znajdzSprzeczneId(zapisy.map(({ z }) => z)), bledy };
+  // Stara gałąź może nosić dawny zapis zadania już zamkniętego na main; nie ukrywa on żadnej rezerwacji.
+  const zamkniete = new Set(zapisy.filter(({ z, ref }) => ref.endsWith('/main') && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)).map(({ z }) => `zadania/${z.id}.json`));
+  return { zadania: wybierzObowiazujace(zapisy), sprzeczne: znajdzSprzeczneId(zapisy.map(({ z }) => z)), bledy: bledy.filter(({ plik }) => !zamkniete.has(plik)).map(({ opis }) => opis) };
 }
 
 function uruchom([polecenie, ...reszta]) {

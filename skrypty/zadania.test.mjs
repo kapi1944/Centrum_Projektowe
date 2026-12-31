@@ -37,9 +37,11 @@ test('ukończone zadanie trzyma pliki i blokuje zależne do scalenia', () => {
   const po = wybierzObowiazujace([zapis(gotowe, 'refs/remotes/origin/main'), zapis(zadanie({ historia: [{ czas: '2027-01-01T00:00:00Z', zdarzenie: 'Stara gałąź' }] }), 'refs/heads/claude/CP-01-proba'), zapis(drugie, 'refs/heads/codex/CP-02-x')]);
   assert.deepEqual([znajdzKolizje(po), znajdzNiespelnioneZaleznosci(po)], [[], []]);
 });
-test('przy równym czasie plan z main nie zasłania trwającej pracy z gałęzi zadania', () => {
-  const zapisy = [{ z: zadanie({ status: 'PLANOWANE' }), ref: 'refs/remotes/origin/main' }, { z: zadanie(), ref: 'refs/heads/claude/CP-01-proba' }];
-  for (const kolejnosc of [zapisy, [...zapisy].reverse()]) assert.equal(wybierzObowiazujace(kolejnosc)[0].status, 'W_TOKU');
+test('plan z main nie zasłania trwającej pracy z gałęzi zadania, także gdy jest nowszy', () => {
+  for (const czas of ['2026-12-31T12:00:00Z', '2027-01-05T12:00:00Z']) {
+    const zapisy = [{ z: zadanie({ status: 'PLANOWANE', historia: [{ czas, zdarzenie: 'Plan' }] }), ref: 'refs/remotes/origin/main' }, { z: zadanie(), ref: 'refs/heads/claude/CP-01-proba' }];
+    for (const kolejnosc of [zapisy, [...zapisy].reverse()]) assert.equal(wybierzObowiazujace(kolejnosc)[0].status, 'W_TOKU');
+  }
 });
 test('R2 wymaga recenzji innego agenta, R3 także zgody użytkownika', () => {
   const recenzja = { recenzent: 'codex', wynik: 'ZAAKCEPTOWANA', dowod: 'PR 1' };
