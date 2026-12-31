@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { strict as sprawdz } from 'node:assert';
 import { after, test as testuj } from 'node:test';
 import { zbierzZGalezi } from '../../../skrypty/zadania.mjs';
@@ -88,7 +88,8 @@ testuj('nie uruchamia skryptu z czytanego repozytorium', async () => {
 testuj('odrzuca ścieżkę sieciową bez sięgania do niej', async () => {
   for (const sciezka of ['\\\\serwer.invalid\\udzial', '//serwer.invalid/udzial', '\\\\?\\UNC\\serwer.invalid\\udzial', ' \\\\serwer.invalid\\udzial']) {
     const wynik = await odczytajZadaniaAgentow({ sciezka });
-    sprawdz.match(wynik.status === 'BLAD' ? wynik.komunikat : '', /bez ścieżek sieciowych/);
+    // Poza Windows zapis z ukośnikami wstecznymi nie jest ścieżką bezwzględną, więc odpada wcześniej.
+    sprawdz.match(wynik.status === 'BLAD' ? wynik.komunikat : '', isAbsolute(sciezka.trim()) ? /bez ścieżek sieciowych/ : /bezwzględną ścieżkę/);
   }
 });
 

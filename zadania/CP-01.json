@@ -35,7 +35,8 @@
     "apps/web/src/application/synchronizujRepozytorium.ts",
     "apps/web/src/infrastructure/githubApi.test.ts",
     "docs/v2/CONTEXT_PACK_EXAMPLE.json",
-    "apps/web/vite.config.ts"
+    "apps/web/vite.config.ts",
+    "apps/hub/src/zadaniaAgentow.test.ts"
   ],
   "zaleznosci": [
     "CP-00.3"
