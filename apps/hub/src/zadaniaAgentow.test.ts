@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strict as sprawdz } from 'node:assert';
 import { after, test as testuj } from 'node:test';
+import { zbierzZGalezi } from '../../../skrypty/zadania.mjs';
 import { odczytajZadaniaAgentow } from './zadaniaAgentow.ts';
 
 const katalogiTestowe: string[] = [];
@@ -138,5 +139,69 @@ testuj('przy zbyt wielu ścieżkach pomija porównanie i mówi o tym', async () 
   git(repo, 'add', '.');
   git(repo, 'commit', '-m', 'wiele');
   const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
-  sprawdz.deepEqual(wynik.status === 'ODCZYTANO' ? wynik.uwagi : [], ['Nie sprawdzono kolizji rezerwacji: aktywne zadania mają ponad 2000 ścieżek.']);
+  sprawdz.deepEqual(wynik.status === 'ODCZYTANO' ? wynik.uwagi : [], ['Nie sprawdzono kolizji rezerwacji: aktywne zadania mają ponad 1000 ścieżek.']);
+});
+
+testuj('nie idzie za .git, który odsyła na udział sieciowy lub dołącza ustawienia', async () => {
+  const zewnetrzne = async (przygotuj: (repo: string) => Promise<void>) => {
+    const repo = await repozytorium();
+    await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
+    await przygotuj(repo);
+    const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
+    sprawdz.match(wynik.status === 'BLAD' ? wynik.komunikat : 'odczytano', /odsyła poza zwykłe repozytorium/);
+  };
+  const dopisz = (tekst: string) => (repo: string) => appendFile(join(repo, '.git', 'config'), tekst);
+  await zewnetrzne(dopisz('[include]\n\tpath = //serwer.invalid/x\n'));
+  await zewnetrzne(dopisz('[core]\n\tworktree = "\\\\\\\\serwer.invalid\\\\x"\n'));
+  await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), '//serwer.invalid/x/objects\n'));
+  await zewnetrzne((repo) => writeFile(join(repo, '.git', 'commondir'), '//serwer.invalid/x\n'));
+
+  const wskaznik = await realpath(await mkdtemp(join(tmpdir(), 'hub-zadania-')));
+  katalogiTestowe.push(wskaznik);
+  await writeFile(join(wskaznik, '.git'), 'gitdir: //serwer.invalid/x/.git\n');
+  sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: wskaznik })), /odsyła poza zwykłe repozytorium/);
+
+  // Zwykły adres zdalny na udziale jest tylko tekstem i nie przeszkadza.
+  const zwykle = await repozytorium();
+  await zapisz(zwykle, 'CP-01.json', zadanie('CP-01'));
+  await dopisz('[remote "origin"]\n\turl = //serwer.invalid/repo.git\n')(zwykle);
+  sprawdz.equal((await odczytajZadaniaAgentow({ sciezka: zwykle })).status, 'ODCZYTANO');
+});
+
+testuj('przy remisie i gałęzi release/main zwraca to samo co npm run zadania', async () => {
+  const repo = await repozytorium();
+  const plan = { status: 'PLANOWANE', galaz: null };
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01', { ...plan, tytul: 'Nowy plan' }));
+  git(repo, 'checkout', '-b', 'aaa/stara');
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01', { ...plan, tytul: 'Stary plan' }));
+  git(repo, 'checkout', '-b', 'release/main', 'main');
+  await zapisz(repo, 'CP-02.json', zadanie('CP-02', { status: 'ZAKONCZONE' }));
+  git(repo, 'checkout', 'main');
+  // Uszkodzony indeks nie ma znaczenia, bo zadania są czytane z commitów.
+  await writeFile(join(repo, '.git', 'index'), 'zepsuty');
+  const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
+  if (wynik.status !== 'ODCZYTANO') return sprawdz.fail('Oczekiwano rejestru.');
+  const skrot = (lista: { id: string; tytul: string; czekaNaScalenie: boolean }[]) => lista.map((z) => [z.id, z.tytul, z.czekaNaScalenie]);
+  sprawdz.deepEqual(skrot(wynik.zadania), skrot(zbierzZGalezi(repo).zadania));
+  sprawdz.equal(wynik.zadania[1].czekaNaScalenie, true);
+});
+
+testuj('złośliwie duży rejestr nie wyczerpuje pamięci ani nie blokuje Huba na długo', async () => {
+  const repo = await repozytorium();
+  await mkdir(join(repo, 'zadania'));
+  const historia = Array.from({ length: 3000 }, () => ({ czas: '2026-12-31T12:00:00Z', zdarzenie: 'x' }));
+  // Każda ścieżka koliduje z każdą, a historia wraca z 200 gałęzi.
+  for (let i = 10; i < 20; i += 1) await writeFile(join(repo, 'zadania', `CP-${i}.json`), JSON.stringify(zadanie(`CP-${i}`, { historia, zakres: Array.from({ length: 100 }, (_, n) => `${'x/'.repeat(n + 1)}**`) })));
+  git(repo, 'add', '.');
+  git(repo, 'commit', '-m', 'duzy');
+  const commit = git(repo, 'rev-parse', 'HEAD').trim();
+  execFileSync('git', ['-C', repo, 'update-ref', '--stdin'], { input: Array.from({ length: 199 }, (_, i) => `create refs/heads/g${i} ${commit}\n`).join('') });
+  let poprzednio = performance.now();
+  let najdluzej = 0;
+  const zegar = setInterval(() => { const teraz = performance.now(); najdluzej = Math.max(najdluzej, teraz - poprzednio); poprzednio = teraz; }, 5);
+  const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
+  clearInterval(zegar);
+  najdluzej = Math.max(najdluzej, performance.now() - poprzednio);
+  sprawdz.match(wynik.status === 'ODCZYTANO' ? wynik.uwagi[0] : '', /oraz \d+ dalszych/);
+  sprawdz.ok(najdluzej < 5000, `Hub był zablokowany przez ${Math.round(najdluzej)} ms`);
 });

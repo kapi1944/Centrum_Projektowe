@@ -12,5 +12,7 @@ export function sprawdzZadanie(zadanie: unknown, nazwaPliku: string): string[];
 export function zlozRejestr(zapisy: { z: ZapisZadania; ref: string }[], bledy: { plik: string; opis: string }[]): { zadania: ZadanieRejestru[]; sprzeczne: string[]; bledy: string[] };
 /** Czy zadanie zajmuje teraz swoje pliki. */
 export function rezerwuje(zadanie: ZadanieRejestru): boolean;
-export function znajdzKolizje(zadania: ZadanieRejestru[]): string[];
+export function czyMain(ref: string): boolean;
+export function znajdzKolizje(zadania: ZadanieRejestru[], limit?: number): string[];
 export function znajdzNiespelnioneZaleznosci(zadania: ZadanieRejestru[]): string[];
+export function zbierzZGalezi(korzen: string): { zadania: ZadanieRejestru[]; sprzeczne: string[]; bledy: string[] };

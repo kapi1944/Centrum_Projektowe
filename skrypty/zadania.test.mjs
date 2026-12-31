@@ -110,3 +110,12 @@ test('PR: ukończone wcześniej zadanie, zależność spoza main i ukryty obszar
   assert.equal(sprawdzZmianyPr(galaz, ['apps/hub/package.json', 'zadania/CP-01.json'], [gotowe]).length, 1);
   assert.deepEqual(sprawdzZmianyPr(galaz, ['apps/hub/package.json', 'zadania/CP-01.json'], [{ ...gotowe, zakres: ['apps/hub/package.json'] }]), []);
 });
+test('kolizje: opis pary i liczba par mają granicę, a numer PR musi być zwykłą liczbą', () => {
+  const zakres = Array.from({ length: 20 }, (_, i) => `${'x/'.repeat(i + 1)}**`);
+  const zadania = ['CP-01', 'CP-02', 'CP-03'].map((id) => zadanie({ id, zakres }));
+  assert.match(znajdzKolizje(zadania)[0], /oraz 390 dalszych$/);
+  assert.equal(znajdzKolizje(zadania).length, 3);
+  assert.equal(znajdzKolizje(zadania, 2).length, 2);
+  for (const pr of [1e20, 0, -1, 1.5]) assert.equal(bledy({ pr }).length, 1);
+  assert.equal(bledy({ zakres: ['x'.repeat(301)] }).length, 1);
+});

@@ -4,7 +4,7 @@ import { Bot as IkonaAgenta, CircleAlert as IkonaBlokady, GitPullRequest as Ikon
 import type { Projekt } from '../domain/modele';
 import type { PolaczenieRepozytorium } from '../domain/kontekstRepozytorium';
 import { rozpoznajAdresGitHub } from '../domain/synchronizacjaGitHub';
-import { czyAktywne, miejscaZadan, polaczOdczyty, statusyZadania, wynikiKontroli, type CzytnikZadanAgentow, type KontrolaZadania, type MiejsceZadan, type OdczytZadan, type ZadanieAgenta } from '../domain/zadaniaAgentow';
+import { czyAktywne, miejscaZadan, polaczOdczyty, statusyZadania, wynikiKontroli, type CzytnikZadanAgentow, type KontrolaZadania, type OdczytZadan, type ZadanieAgenta } from '../domain/zadaniaAgentow';
 import { formatujDate } from '../shared/formatujDate';
 import { EtykietaStatusu, KafelekMetryki, Karta, NaglowekSekcji, PrzyciskAkcji, PustyStan } from '../shared/Komponenty';
 
@@ -45,19 +45,20 @@ function KartaZadania({ zadanie, adres }: { zadanie: ZadanieAgenta; adres?: stri
 
 export function ZadaniaAgentow({ projekty, repozytoria, czytnik }: { projekty: Projekt[]; repozytoria: PolaczenieRepozytorium[]; czytnik?: CzytnikZadanAgentow }) {
   const miejsca = useMemo(() => miejscaZadan(projekty, repozytoria), [projekty, repozytoria]);
-  const [odczyty, ustawOdczyty] = useState<{ miejsca: MiejsceZadan[]; numer: number; wyniki: OdczytZadan[] } | null>(null);
+  const [odczyty, ustawOdczyty] = useState<Record<string, { numer: number; odczyt: OdczytZadan }>>({});
   const [numer, ustawNumer] = useState(0);
   const [wszystkie, ustawWszystkie] = useState(false);
   useEffect(() => {
     if (!czytnik || !miejsca.length) return;
     let aktualny = true;
-    void Promise.all(miejsca.map((miejsce) => czytnik.zadaniaAgentow(miejsce.sciezka))).then((wyniki) => { if (aktualny) ustawOdczyty({ miejsca, numer, wyniki }); });
+    // Każde repozytorium pojawia się od razu po odczycie, więc jedno wolne nie wstrzymuje pozostałych.
+    for (const { sciezka } of miejsca) void czytnik.zadaniaAgentow(sciezka).then((odczyt) => { if (aktualny) ustawOdczyty((obecne) => ({ ...obecne, [sciezka]: { numer, odczyt } })); });
     return () => { aktualny = false; };
   }, [czytnik, miejsca, numer]);
 
-  const trwa = !!czytnik && miejsca.length > 0 && (odczyty?.miejsca !== miejsca || odczyty.numer !== numer);
+  const trwa = !!czytnik && miejsca.some(({ sciezka }) => odczyty[sciezka]?.numer !== numer);
   // Przy odświeżaniu poprzedni wynik zostaje na ekranie, dopóki nie przyjdzie nowy.
-  const pary = (odczyty?.miejsca ?? []).map((miejsce, indeks) => ({ miejsce, odczyt: odczyty!.wyniki[indeks]! }));
+  const pary = miejsca.flatMap((miejsce) => { const zapis = odczyty[miejsce.sciezka]; return zapis ? [{ miejsce, odczyt: zapis.odczyt }] : []; });
   const odczytane = polaczOdczyty(pary);
   const bledy = pary.flatMap(({ miejsce, odczyt }) => odczyt.status === 'BLAD' ? [{ miejsce, komunikat: odczyt.komunikat }] : []);
   const bezRejestru = pary.filter(({ odczyt }) => odczyt.status === 'BRAK_REJESTRU').map(({ miejsce }) => miejsce.nazwa);
@@ -69,7 +70,7 @@ export function ZadaniaAgentow({ projekty, repozytoria, czytnik }: { projekty: P
     </NaglowekSekcji>
     {!czytnik ? <p role="alert">Ten widok wymaga lokalnego Huba. Uruchom Centrum skrótem z pulpitu.</p>
       : !miejsca.length ? <PustyStan>Żaden aktywny projekt nie ma repozytorium z lokalną ścieżką. <Link to="/projekty/import">Importuj projekty z dysku</Link>.</PustyStan> : <>
-      {trwa && !odczyty && <p role="status">Odczytywanie zadań z repozytoriów…</p>}
+      {trwa && pary.length < miejsca.length && <p role="status">Odczytywanie zadań z repozytoriów…</p>}
       {odczytane.length > 0 && <>
         <div className="siatka-metryk">
           <KafelekMetryki etykieta="Aktywne zadania" wartosc={aktywne.length} opis="Trwające lub czekające na scalenie" />

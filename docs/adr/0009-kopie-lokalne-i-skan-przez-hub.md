@@ -13,6 +13,7 @@ Hub dostaje jedną operację zapisu: kopie eksportu aplikacji. Format kopii (v5)
 | `/kopie/zapisz` | Zapisuje eksport, jeśli dane różnią się od najnowszej kopii |
 | `/kopie/lista`, `/kopie/odczyt` | Lista kopii i treść jednej kopii, wskazanej nazwą |
 | `/repozytoria/skan` | Odczyt repozytoriów Git w podanych folderach i do dwóch poziomów niżej |
+| `/repozytorium/zadania` | Od CP-06: rejestr zadań agentów (`zadania/*.json`) z gałęzi lokalnych i pobranych z origin, bez uruchamiania kodu repozytorium |
 
 Kopie:
 
@@ -28,6 +29,7 @@ Kopie:
 Bezpieczeństwo:
 
 - Hub słucha na `127.0.0.1`. Nowe trasy wymagają nagłówka `Origin` aplikacji pod `127.0.0.1`; `localhost:5173` jest odrzucany, bo to domyślny adres innych projektów Vite. To chroni przed innymi stronami w przeglądarce, nie przed programem działającym na koncie użytkownika, który i tak może czytać jego pliki.
+- Zadania agentów są czytane same po otwarciu widoku, więc Hub najpierw odrzuca ścieżki sieciowe oraz `.git`, który odsyła na udział sieciowy, do dowiązania lub dołączonych ustawień (`include`). Nie rozpoznaje mapowanego dysku sieciowego.
 - Kopia nie jest szyfrowana i leży na tym samym dysku. Nie zastępuje kopii na innym nośniku.
 
 Skan:

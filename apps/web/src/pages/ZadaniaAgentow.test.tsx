@@ -27,11 +27,11 @@ async function otworz(repozytoria: PolaczenieRepozytorium[], odpowiedzi: Record<
 
 it('pokazuje aktywne zadania z postępem, blokadą, decyzją i PR, a zakończone dopiero na żądanie', async () => {
   const { repozytorium, przed, zadaniaAgentow, osoba } = await otworz([polaczenie('r1', 'C:\\r1')], { 'C:\\r1': { status: 'ODCZYTANO', katalogGit: 'c:\\r\\.git', czas, uwagi: [], zadania: [
-    zadanie('CP-01', { status: 'ZABLOKOWANE', blokady: ['Brak dostępu'], decyzje: ['Który wariant?'], pr: 12, recenzja: { recenzent: 'claude-code', wynik: 'UWAGI' } }),
+    zadanie('CP-01', { status: 'ZABLOKOWANE', blokady: ['Brak dostępu'], decyzje: ['Który wariant?'], pr: 12, testy: [{ opis: 'Lint', wynik: 'PASS' }], recenzja: { recenzent: 'claude-code', wynik: 'UWAGI' } }),
     zadanie('CP-02', { status: 'ZAKONCZONE', czekaNaScalenie: true }), zadanie('CP-03', { status: 'ZAKONCZONE' })] } });
   const karta = await screen.findByRole('article', { name: 'Zadanie CP-01' });
   expect(within(karta).getByRole('progressbar', { name: /Kryteria odbioru: 1 z 2/ })).toHaveAttribute('value', '1');
-  for (const tresc of ['Błąd: Drugie', 'Blokada: Brak dostępu', 'Do decyzji: Który wariant?', 'Recenzja: uwagi (claude-code)', 'codex, wykonawca']) expect(within(karta).getAllByText(tresc, { exact: false }).length).toBeGreaterThan(0);
+  for (const tresc of ['Błąd: Drugie', 'Blokada: Brak dostępu', 'Do decyzji: Który wariant?', 'Recenzja: uwagi (claude-code)', 'codex, wykonawca', 'Zaliczone: Lint']) expect(within(karta).getAllByText(tresc, { exact: false }).length).toBeGreaterThan(0);
   expect(within(karta).getByRole('link', { name: 'PR 12' })).toHaveAttribute('href', 'https://github.com/kapi/r1/pull/12');
   expect(within(screen.getByRole('article', { name: 'Zadanie CP-02' })).getByText('Czeka na scalenie')).toBeVisible();
   expect(screen.queryByRole('article', { name: 'Zadanie CP-03' })).not.toBeInTheDocument();
@@ -56,6 +56,16 @@ it('liczy raz zadania repozytorium zapisanego jako kilka worktree', async () => 
   const rejestr: OdczytZadan = { status: 'ODCZYTANO', katalogGit: 'c:\\r\\.git', czas, uwagi: [], zadania: [zadanie('CP-01', { blokady: ['Brak dostępu'] })] };
   await otworz([polaczenie('r1', 'C:\\r1'), polaczenie('r2', 'C:\\r2')], { 'C:\\r1': rejestr, 'C:\\r2': rejestr });
   expect(await screen.findAllByRole('article', { name: 'Zadanie CP-01' })).toHaveLength(1);
+});
+
+it('pokazuje gotowe repozytorium, gdy inne jeszcze się czyta', async () => {
+  const repozytorium = utworzRepozytoriumIndexedDb(crypto.randomUUID());
+  await repozytorium.dodajProjekt(utworzProjekt('Centrum', 'p1', czas), { idZdarzenia: 'z1', czas, zrodlo: { typ: 'USER', nazwa: 'Test' } });
+  for (const rekord of [polaczenie('r1', 'C:\\r1'), polaczenie('r2', 'C:\\r2')]) await repozytorium.wykonajOperacjeRepozytorium({ rodzaj: 'zapisz', oczekiwanaWersja: null, rekord });
+  const zadaniaAgentow = (sciezka: string): Promise<OdczytZadan> => sciezka === 'C:\\r1' ? new Promise(() => {}) : Promise.resolve({ status: 'ODCZYTANO', katalogGit: 'c:\\r2\\.git', czas, uwagi: [], zadania: [zadanie('CP-01')] });
+  render(<MemoryRouter initialEntries={['/agenci']}><Aplikacja repozytorium={repozytorium} czytnikZadan={{ zadaniaAgentow }} /></MemoryRouter>);
+  expect(await screen.findByRole('article', { name: 'Zadanie CP-01' })).toBeInTheDocument();
+  expect(screen.getByText('Odczytywanie zadań z repozytoriów…')).toBeInTheDocument();
 });
 
 it('bez lokalnych repozytoriów prowadzi do importu', async () => {

@@ -13,6 +13,7 @@
     "packages/contracts/**",
     "skrypty/**",
     "apps/hub/src/zadaniaAgentow.ts",
+    "apps/hub/src/lokalneOdwolaniaGit.ts",
     "apps/hub/src/zadaniaAgentow.test.ts",
     "apps/hub/src/serwer.ts",
     "apps/hub/src/serwer.test.ts",
