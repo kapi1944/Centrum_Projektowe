@@ -39,8 +39,10 @@ export type OperacjaRepozytorium =
   | { rodzaj: 'synchronizuj'; rekord: PolaczenieRepozytorium; oczekiwanaWersja: number; migawka?: MigawkaRepozytorium; dowod?: Dowod };
 
 // Rozpoznane dane uwierzytelniające blokują zapis/eksport, bez cichej zmiany oryginałów.
+// Klucz „sk-…” musi zaczynać wyraz: inaczej wzorzec łapie zwykłe nazwy, np. task-management-platform lub gdańsk-….
+// Zapisany tekstem separator (\n w logu JSON, %20 w adresie) też kończy poprzedni wyraz, choć jego ostatni znak to litera lub cyfra.
 export function sprawdzBrakSekretow(wartosc: unknown): void {
-  if (typeof wartosc === 'string' && /(?:gh[pousr]_[a-z0-9]{15,}|github_pat_[a-z0-9_]{15,}|sk-[a-z0-9_-]{16,}|AIza[a-z0-9_-]{20,}|Bearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|hasło|haslo|token|secret|api[_ -]?key|klucz[_ -]?api)\s*[=:]\s*\S+|[a-z]+:\/\/[^\s/]+:[^\s/]+@|[?&](?:token|access_token|api_key|password)=)/i.test(wartosc)) throw new Error('Wykryto możliwy sekret. Usuń go z zakresu eksportu lub metadanych.');
+  if (typeof wartosc === 'string' && /(?:gh[pousr]_[a-z0-9]{15,}|github_pat_[a-z0-9_]{15,}|(?:(?<![\p{L}\p{N}])|(?<=\\[bfnrt]|\\u[0-9a-f]{4}|%[0-9a-f]{2}))sk-[a-z0-9_-]{16,}|AIza[a-z0-9_-]{20,}|Bearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|hasło|haslo|token|secret|api[_ -]?key|klucz[_ -]?api)\s*[=:]\s*\S+|[a-z]+:\/\/[^\s/]+:[^\s/]+@|[?&](?:token|access_token|api_key|password)=)/iu.test(wartosc)) throw new Error('Wykryto możliwy sekret. Usuń go z zakresu eksportu lub metadanych.');
   if (Array.isArray(wartosc)) wartosc.forEach(sprawdzBrakSekretow);
   else if (wartosc && typeof wartosc === 'object') for (const [klucz, tresc] of Object.entries(wartosc)) {
     if (/^(?:token|accessToken|access_token|password|haslo|hasło|secret|apiKey|api_key|credentials)$/i.test(klucz)) throw new Error('Dane uwierzytelniające nie należą do zapisanych danych.');
