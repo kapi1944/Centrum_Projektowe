@@ -7,5 +7,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/testy.ts'],
     clearMocks: true,
+    // Vitest domyślnie opróżnia pliki CSS; test kolorów czyta surowy arkusz.
+    css: { include: /\?raw$/ },
   },
 });

@@ -66,7 +66,7 @@ Materiał informacyjny do przejrzenia przez użytkownika. Wygenerowanie pakietu 
 
 > Stan projektu pochodzi z lokalnych zapisów i zatwierdzeń. Nie jest automatycznym dowodem stanu kodu.
 
-> Brak połączenia z GitHub API. Żaden commit nie został automatycznie zweryfikowany przez GitHub.
+> Wybrana obserwacja repozytorium nie pochodzi z GitHub API.
 
 > Brak kanonicznego modelu dokumentów; lista dokumentów jest pusta.
 

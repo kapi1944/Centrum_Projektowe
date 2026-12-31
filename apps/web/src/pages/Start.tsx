@@ -6,6 +6,7 @@ import type { PolaczenieRepozytorium } from '../domain/kontekstRepozytorium';
 import { statusPolaczenia, statusyGitHub } from '../domain/synchronizacjaGitHub';
 import { etykietyZrodel, statusyProjektu, type Projekt, type Wpis, type ZdarzenieAktywnosci } from '../domain/modele';
 import { wagiUwagi, type ObrazProjektu, type OdnosnikStanu } from '../domain/stanProjektu';
+import { tonStatusuProjektu } from '../shared/tonStatusu';
 import { formatujDate } from '../shared/formatujDate';
 import { EtykietaStatusu, KafelekMetryki, NaglowekSekcji, Panel, PustyStan } from '../shared/Komponenty';
 
@@ -93,7 +94,7 @@ export function Start({ projekty, wpisy, obrazyProjektow, zdarzenia, etapy = [],
         const polaczenia = repozytoria.filter((repo) => repo.projektIds.includes(projekt.id));
         return <li key={projekt.id} className={`kafelek-projektu projekt-${projekt.status.toLowerCase()} ${projekt.zarchiwizowano ? 'projekt-archiwalny' : ''}`}>
           <div className="gora-kafelka"><span className="monogram-projektu" aria-hidden="true">{projekt.nazwa.trim().slice(0, 2).toLocaleUpperCase('pl')}</span>
-            <EtykietaStatusu ton={projekt.zarchiwizowano ? 'neutralny' : projekt.status === 'ACTIVE' ? 'sukces' : ['PAUSED', 'BLOCKED'].includes(projekt.status) ? 'ostrzezenie' : 'akcent'}>{statusyProjektu[projekt.status]}{projekt.zarchiwizowano ? ' · Archiwalny' : ''}</EtykietaStatusu></div>
+            <EtykietaStatusu ton={tonStatusuProjektu(projekt)}>{statusyProjektu[projekt.status]}{projekt.zarchiwizowano ? ' · Archiwalny' : ''}</EtykietaStatusu></div>
           <h3><Link className="tytul-kafelka" to={`/projekty/${projekt.id}`}>{projekt.nazwa}<StrzalkaOtwierania size={18} aria-hidden="true" /></Link></h3>
           <p className="data-kafelka">Ostatnia aktywność: {formatujDate(projekt.ostatniaAktywnosc)}</p>
           <p className="etap-kafelka"><IkonaEtapu size={15} aria-hidden="true" />{etap.length ? <Link to={`/projekty/${projekt.id}#etap-${etap[0].id}`}>{etap[0].nazwa}{etap.length > 1 ? ` (+${etap.length - 1} w toku)` : ''}</Link> : 'Brak etapu w toku'}</p>

@@ -28,6 +28,8 @@ export function utworzSynchronizacjeRepozytorium(czytnik: CzytnikRepozytorium, z
         if (repo.github?.tozsamosc && repo.github.tozsamosc.identyfikator !== odczyt.tozsamosc.identyfikator) throw new BladGitHub('BLAD', 'Zmieniła się tożsamość repozytorium.');
         if (dane.polaczeniaRepozytoriow.some((inne) => inne.id !== repo.id && inne.github?.tozsamosc?.identyfikator === odczyt.tozsamosc.identyfikator)) throw new BladGitHub('BLAD', 'Ta tożsamość ma już powiązanie. Użyj „Powiąż istniejące repozytorium”.');
       } catch (blad) {
+        // Anulowanie lub wyjście ze strony nie jest błędem integracji, więc zostaje poprzedni stan.
+        if (sygnal?.aborted) return;
         const kontrolowany = blad instanceof BladGitHub ? blad : new BladGitHub('BLAD', 'Nie udało się zweryfikować bezpiecznej obserwacji GitHub.');
         const poprzedni = { ...repo.github };
         delete poprzedni.ponowPo;

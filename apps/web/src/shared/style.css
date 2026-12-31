@@ -250,7 +250,8 @@ div.formularz-realizacji { display: grid; grid-template-columns: auto minmax(0, 
 .pulpit-premium .karty-projektow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
 .pulpit-premium .kafelek-projektu { --kolor-projektu: #a3c190; padding: 20px; position: relative; display: flex; flex-direction: column; border: 1px solid #415039; border-top: 2px solid var(--kolor-projektu); background: #1a2a16; box-shadow: 0 5px 16px #10160d; transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; animation: wejscie-kafelka 180ms ease-out; }
 .pulpit-premium .projekt-active { --kolor-projektu: #8dd6b0; }
-.pulpit-premium .projekt-paused, .pulpit-premium .projekt-blocked { --kolor-projektu: #ebbc7b; }
+.pulpit-premium .projekt-paused { --kolor-projektu: #ebbc7b; }
+.pulpit-premium .projekt-blocked { --kolor-projektu: #f4989f; }
 .pulpit-premium .projekt-completed, .pulpit-premium .projekt-archiwalny { --kolor-projektu: #afbca9; }
 .pulpit-premium .kafelek-projektu:hover, .pulpit-premium .kafelek-projektu:focus-within { transform: translateY(-3px); border-color: #83a075; border-top-color: var(--kolor-projektu); box-shadow: 0 12px 24px #0e140b; }
 .pulpit-premium .gora-kafelka { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
