@@ -1,0 +1,73 @@
+{
+  "wersja": 1,
+  "id": "CP-06",
+  "tytul": "Widok zadań agentów z rejestru repozytorium",
+  "status": "W_TOKU",
+  "ryzyko": "R2",
+  "wykonawca": {
+    "agent": "claude-code",
+    "rola": "wykonawca"
+  },
+  "galaz": "claude/CP-06-zadania-agentow",
+  "zakres": [
+    "packages/contracts/**",
+    "skrypty/**",
+    "apps/hub/src/zadaniaAgentow.ts",
+    "apps/hub/src/zadaniaAgentow.test.ts",
+    "apps/hub/src/serwer.ts",
+    "apps/hub/src/serwer.test.ts",
+    "apps/web/src/domain/zadaniaAgentow.ts",
+    "apps/web/src/infrastructure/hubLokalny.ts",
+    "apps/web/src/infrastructure/hubLokalny.test.ts",
+    "apps/web/src/pages/ZadaniaAgentow.tsx",
+    "apps/web/src/pages/ZadaniaAgentow.test.tsx",
+    "apps/web/src/app/**",
+    "apps/web/src/main.tsx",
+    "apps/web/src/shared/style.css"
+  ],
+  "zaleznosci": [
+    "CP-00.3"
+  ],
+  "warunkiRozpoczecia": [
+    "Zgoda użytkownika na CP-06"
+  ],
+  "warunkiZakonczenia": [
+    "Wszystkie kryteria PASS i zaakceptowana recenzja innego agenta"
+  ],
+  "kryteriaOdbioru": [
+    {
+      "opis": "Widok pokazuje wykonawcę, postęp kryteriów, testy, blokady, decyzje, recenzję i PR zadań ze wszystkich gałęzi",
+      "wynik": "NOT_TESTED"
+    },
+    {
+      "opis": "Reguły rejestru są te same co w npm run zadania",
+      "wynik": "NOT_TESTED"
+    },
+    {
+      "opis": "Odczyt nie uruchamia kodu z czytanego repozytorium i nie sięga do sieci",
+      "wynik": "NOT_TESTED"
+    },
+    {
+      "opis": "Brak Huba, rejestru lub repozytorium oraz uszkodzone zadanie dają czytelny komunikat",
+      "wynik": "NOT_TESTED"
+    },
+    {
+      "opis": "Widok niczego nie zapisuje w danych aplikacji",
+      "wynik": "NOT_TESTED"
+    }
+  ],
+  "testy": [],
+  "recenzja": null,
+  "zgodaUzytkownika": null,
+  "blokady": [],
+  "decyzje": [],
+  "nastepneKroki": [],
+  "commity": [],
+  "pr": null,
+  "historia": [
+    {
+      "czas": "2026-12-31T18:38:14Z",
+      "zdarzenie": "Start"
+    }
+  ]
+}
