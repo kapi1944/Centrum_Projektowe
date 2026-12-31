@@ -126,6 +126,11 @@ export function nieudanyOdczytGitHub(repo: PolaczenieRepozytorium): StanGitHub |
   const nieudany = repo.dostawca === 'GITHUB' && !!repo.adresZdalny && !!repo.github && ['BLAD', 'BRAK_DOSTEPU', 'NIEZNALEZIONE', 'LIMIT', 'OFFLINE'].includes(repo.github.status);
   return nieudany ? repo.github! : null;
 }
+/** Stan synchronizacji po ręcznej edycji metadanych. Bez potwierdzonej tożsamości dotyczy tylko adresu, pod którym go odczytano. */
+export function stanGitHubPoEdycji(poprzednie: PolaczenieRepozytorium | null, dostawca: string, adres: string): StanGitHub | undefined {
+  const zachowany = poprzednie?.github?.tozsamosc || (poprzednie?.dostawca === dostawca && poprzednie.adresZdalny === adres);
+  return zachowany ? poprzednie?.github : undefined;
+}
 export function statusPolaczenia(repo: PolaczenieRepozytorium, teraz: number): StatusGitHub {
   if (!repo.adresZdalny || repo.dostawca !== 'GITHUB') return 'NIEPOLACZONE';
   if (!repo.github) return 'GOTOWE';

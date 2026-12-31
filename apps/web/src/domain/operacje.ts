@@ -42,6 +42,8 @@ const opisyZmian: Record<ZmianaProjektu['rodzaj'], Pick<ZdarzenieAktywnosci, 'ty
 export function zmienProjekt(projekt: Projekt, zmiana: ZmianaProjektu, kontekst: KontekstZapisu): WynikZmianyProjektu {
   if (zmiana.rodzaj === 'przywrocenie') {
     if (!projekt.zarchiwizowano) throw new Error('Projekt nie jest zarchiwizowany.');
+    // Stary widok nie może cofnąć nowszej archiwizacji z innego okna.
+    if (projekt.zarchiwizowano !== zmiana.zarchiwizowano) throw new Error('Projekt zarchiwizowano ponownie w innym oknie.');
   } else if (projekt.zarchiwizowano) throw new Error('Projekt jest zarchiwizowany.');
   const nowy = zmiana.rodzaj === 'edycja'
     ? { ...projekt, ...sprawdzDaneProjektu(zmiana.dane) }

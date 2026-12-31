@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import osobaTestowa from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -37,6 +37,23 @@ describe('Repozytoria i generator kontekstu w UI', () => {
     render(<MemoryRouter initialEntries={['/projekty/p2/repozytoria']}><Aplikacja repozytorium={repo} /></MemoryRouter>);
     await screen.findAllByText('Testy wymagają uruchomienia');
     expect(screen.getAllByText(/Gałąź: main · Commit:/)[0]).toHaveTextContent('abcdef12 · Niezweryfikowane');
+  });
+  it('po zmianie niepotwierdzonego adresu nie przypisuje mu błędu poprzedniego', async () => {
+    const repo = await przygotuj(); const osoba = osobaTestowa.setup();
+    const [rekord] = (await repo.pobierzRepozytoria()).polaczeniaRepozytoriow;
+    await repo.wykonajOperacjeRepozytorium({ rodzaj: 'zapisz', oczekiwanaWersja: 1, rekord: { ...rekord, wersja: 2, github: { status: 'NIEZNALEZIONE', ostatniaProba: czas, komunikat: 'Nie znaleziono.' } } });
+    render(<MemoryRouter initialEntries={['/projekty/p1/repozytoria']}><Aplikacja repozytorium={repo} /></MemoryRouter>);
+    const zapisany = async () => (await repo.pobierzRepozytoria()).polaczeniaRepozytoriow[0];
+    await osoba.click(await screen.findByRole('button', { name: 'Edytuj metadane: Kod aplikacji' }));
+    await osoba.type(screen.getByLabelText('Lokalna ścieżka'), 'C:\\Aplikacja');
+    await osoba.click(screen.getByRole('button', { name: 'Zapisz repozytorium' }));
+    await waitFor(async () => expect(await zapisany()).toMatchObject({ wersja: 3, github: { status: 'NIEZNALEZIONE' } }));
+    await osoba.click(await screen.findByRole('button', { name: 'Edytuj metadane: Kod aplikacji' }));
+    await osoba.clear(screen.getByLabelText('Zdalny URL'));
+    await osoba.type(screen.getByLabelText('Zdalny URL'), 'https://github.com/przyklad/poprawny');
+    await osoba.click(screen.getByRole('button', { name: 'Zapisz repozytorium' }));
+    await waitFor(async () => expect(await zapisany()).toMatchObject({ wersja: 4, adresZdalny: 'https://github.com/przyklad/poprawny' }));
+    expect(await zapisany()).not.toHaveProperty('github');
   });
   it('sprawdza GitHub świadomą akcją, pokazuje SHA i zachowuje odczyt po utracie sieci oraz po ponownym otwarciu', async () => {
     const repozytorium = await przygotuj();

@@ -3,7 +3,7 @@
   "id": "CP-01",
   "tytul": "Usterki z audytu, przywracanie z archiwum, podatne zależności i wzorzec sekretu",
   "status": "W_TOKU",
-  "ryzyko": "R2",
+  "ryzyko": "R3",
   "wykonawca": { "agent": "claude-code", "rola": "wykonawca" },
   "galaz": "claude/CP-01-usterki",
   "zakres": [
@@ -25,6 +25,8 @@
     "apps/web/src/infrastructure/repozytoriumIndexedDb.test.ts",
     "apps/web/src/pages/Projekt.tsx",
     "apps/web/src/pages/Projekty.tsx",
+    "apps/web/src/pages/RepozytoriaKontekst.tsx",
+    "apps/web/src/pages/RepozytoriaKontekst.test.tsx",
     "apps/web/src/pages/Projekty.test.tsx",
     "apps/web/src/pages/Start.tsx",
     "apps/web/src/shared/tonStatusu.ts"
@@ -42,11 +44,11 @@
   ],
   "testy": [],
   "recenzja": null,
-  "zgodaUzytkownika": null,
+  "zgodaUzytkownika": "2026-12-31, rozmowa: „zacznij CP-01 i CP-06, przyjmuję wszystkie rekomendacje”; obejmuje decyzję 3A, czyli zawężenie wzorca „sk-” w filtrze sekretów",
   "blokady": [],
   "decyzje": [],
   "nastepneKroki": [],
   "commity": [],
   "pr": null,
-  "historia": [{ "czas": "2026-12-31T18:34:01Z", "zdarzenie": "Start" }]
+  "historia": [{ "czas": "2026-12-31T18:34:01Z", "zdarzenie": "Start" }, { "czas": "2026-12-31T19:05:00Z", "zdarzenie": "Ryzyko podniesione z R2 do R3 po recenzji, bo zmiana dotyczy filtra sekretów" }]
 }

@@ -34,8 +34,8 @@ export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje
     if (!projekt) return;
     ustawBlad('');
     ustawArchiwizowanie(true);
-    try { await zmienProjekt(projekt.id, { rodzaj }); }
-    catch { ustawBlad(`Nie udało się ${rodzaj === 'archiwizacja' ? 'zarchiwizować projektu' : 'przywrócić projektu z archiwum'}. Spróbuj ponownie.`); }
+    try { await zmienProjekt(projekt.id, rodzaj === 'archiwizacja' ? { rodzaj } : { rodzaj, zarchiwizowano: projekt.zarchiwizowano ?? '' }); }
+    catch { ustawBlad(`Nie udało się ${rodzaj === 'archiwizacja' ? 'zarchiwizować projektu' : 'przywrócić projektu z archiwum'}. Odśwież stronę i spróbuj ponownie.`); }
     finally { ustawArchiwizowanie(false); }
   }
 

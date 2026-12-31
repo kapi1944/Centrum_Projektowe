@@ -36,10 +36,11 @@ describe('Operacje domenowe', () => {
     const kontekst = (idZdarzenia: string, czas: string) => ({ idZdarzenia, czas, zrodlo: { typ: 'USER' as const, nazwa: 'Wpis ręczny' } });
     const projekt = { ...utworzProjekt('Projekt', 'p1', '2026-10-08T10:00:00Z'), status: 'ACTIVE' as const };
     const archiwalny = zmienProjekt(projekt, { rodzaj: 'archiwizacja' }, kontekst('z1', '2026-10-08T11:00:00Z')).projekt;
-    const { projekt: przywrocony, zdarzenie } = zmienProjekt(archiwalny, { rodzaj: 'przywrocenie' }, kontekst('z2', '2026-10-08T12:00:00Z'));
+    const { projekt: przywrocony, zdarzenie } = zmienProjekt(archiwalny, { rodzaj: 'przywrocenie', zarchiwizowano: '2026-10-08T11:00:00Z' }, kontekst('z2', '2026-10-08T12:00:00Z'));
     expect(przywrocony).toEqual({ ...projekt, zaktualizowano: '2026-10-08T12:00:00Z', ostatniaAktywnosc: '2026-10-08T12:00:00Z' });
     expect(zdarzenie).toMatchObject({ typZdarzenia: 'PROJECT_UPDATED', tytul: 'Przywrócono projekt z archiwum', opis: 'Data archiwizacji: 2026-10-08T11:00:00Z → (brak)' });
-    expect(() => zmienProjekt(przywrocony, { rodzaj: 'przywrocenie' }, kontekst('z3', '2026-10-08T13:00:00Z'))).toThrow('nie jest zarchiwizowany');
+    expect(() => zmienProjekt(archiwalny, { rodzaj: 'przywrocenie', zarchiwizowano: '2026-10-08T10:30:00Z' }, kontekst('z2', '2026-10-08T12:00:00Z'))).toThrow('w innym oknie');
+    expect(() => zmienProjekt(przywrocony, { rodzaj: 'przywrocenie', zarchiwizowano: '2026-10-08T11:00:00Z' }, kontekst('z3', '2026-10-08T13:00:00Z'))).toThrow('nie jest zarchiwizowany');
   });
 
   it('nie pozwala zmienić pól technicznych przez dane edycji', () => {

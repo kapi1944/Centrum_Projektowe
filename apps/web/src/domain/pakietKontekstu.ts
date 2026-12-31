@@ -49,7 +49,7 @@ export function adresZrodla(dane: DaneKopii, typ: Dowod['typZrodla'], id: string
   return `${projekt}#${{ WORK_ITEM: 'praca', QUESTION: 'pytanie', BLOCKER: 'blokada' }[typ as 'WORK_ITEM' | 'QUESTION' | 'BLOCKER']}-${encodeURIComponent(id)}`;
 }
 function opiszPochodzenieRepozytorium(repo: PolaczenieRepozytorium | undefined, migawka: MigawkaRepozytorium | undefined): string[] {
-  if (!repo) return ['Nie wybrano repozytorium, więc pakiet nie opisuje stanu kodu.'];
+  if (!repo) return ['Nie wybrano repozytorium, więc pakiet nie zawiera jego migawki.'];
   const nieudany = nieudanyOdczytGitHub(repo);
   // Odczyt samych PR lub Actions tworzy nową migawkę ze starszą historią, więc czas migawki nie jest czasem historii.
   const historiaPobrana = migawka?.github?.historiaPobrana;

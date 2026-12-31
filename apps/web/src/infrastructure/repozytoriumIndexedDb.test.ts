@@ -68,7 +68,7 @@ describe('Repozytorium IndexedDB', () => {
     await expect(repozytorium.zmienProjekt(projekt.id, { rodzaj: 'edycja', dane: { ...projekt, nazwa: 'Zmiana' } }, kontekst())).rejects.toThrow('zarchiwizowany');
     await expect(repozytorium.dodajWpis({ ...wpis, id: 'w2' }, kontekst())).rejects.toThrow('zarchiwizowany');
     // Przywrócenie odblokowuje zapis, a kopia w niezmienionym formacie zachowuje całą historię.
-    await repozytorium.zmienProjekt(projekt.id, { rodzaj: 'przywrocenie' }, kontekst('2026-10-08T13:00:00Z'));
+    await repozytorium.zmienProjekt(projekt.id, { rodzaj: 'przywrocenie', zarchiwizowano: '2026-10-08T12:00:00Z' }, kontekst('2026-10-08T13:00:00Z'));
     await repozytorium.dodajWpis({ ...wpis, id: 'w2' }, kontekst());
     const kopia = await repozytorium.eksportujKopie();
     expect(kopia.schemaVersion).toBe(5);
