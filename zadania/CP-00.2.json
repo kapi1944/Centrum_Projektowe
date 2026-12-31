@@ -1,0 +1,83 @@
+{
+  "wersja": 1,
+  "id": "CP-00.2",
+  "tytul": "Odporny launcher Windows i zatrzymywanie bez terminala",
+  "status": "ZAKONCZONE",
+  "ryzyko": "R1",
+  "wykonawca": {
+    "agent": "claude-subagent",
+    "rola": "launcher"
+  },
+  "galaz": "claude/CP-00.2-launcher",
+  "zakres": [
+    "uruchom/**",
+    "README.md"
+  ],
+  "zaleznosci": [
+    "CP-00.1"
+  ],
+  "warunkiRozpoczecia": [],
+  "warunkiZakonczenia": [
+    "Wszystkie kryteria PASS"
+  ],
+  "kryteriaOdbioru": [
+    {
+      "opis": "Dwuklik w Centrum.vbs otwiera okno aplikacji",
+      "wynik": "PASS",
+      "dowod": "Prawdziwe okno Edge na portach testowych 5273/3101"
+    },
+    {
+      "opis": "Zajęty port: czytelny komunikat, obcy proces nietknięty, port bez zmiany",
+      "wynik": "PASS",
+      "dowod": "Obcy node.exe na 5273 i 3101"
+    },
+    {
+      "opis": "Ponowny start nie dubluje serwerów, a trzy szybkie kliknięcia otwierają jedno okno",
+      "wynik": "PASS",
+      "dowod": "Te same PID; atrapa msedge.exe"
+    },
+    {
+      "opis": "Zatrzymaj.vbs kończy tylko własne serwery",
+      "wynik": "PASS",
+      "dowod": "Obcy proces przeżył na obu portach"
+    },
+    {
+      "opis": "Po aktualizacji kodu Hub, budowa i zależności odświeżają się same",
+      "wynik": "PASS",
+      "dowod": "Nowy PID Huba; npm ci po zmianie package-lock.json, 32 s"
+    }
+  ],
+  "testy": [
+    {
+      "opis": "Skróty w katalogu testowym, z autostartem",
+      "wynik": "PASS",
+      "dowod": "zainstaluj-skroty.ps1 -KatalogDocelowy"
+    },
+    {
+      "opis": "Brak Node, zła wersja, błąd npm ci i budowy",
+      "wynik": "PASS",
+      "dowod": "Atrapy w PATH"
+    },
+    {
+      "opis": "Start po rzeczywistym restarcie komputera",
+      "wynik": "NOT_TESTED"
+    }
+  ],
+  "recenzja": null,
+  "zgodaUzytkownika": null,
+  "blokady": [],
+  "decyzje": [],
+  "nastepneKroki": [],
+  "commity": [],
+  "pr": null,
+  "historia": [
+    {
+      "czas": "2026-12-31T14:45:00Z",
+      "zdarzenie": "Start"
+    },
+    {
+      "czas": "2026-12-31T15:06:54.759Z",
+      "zdarzenie": "Kryteria spełnione, gotowe do scalenia"
+    }
+  ]
+}

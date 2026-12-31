@@ -176,8 +176,23 @@ try {
   }
 
   # Ten plik npm zapisuje na końcu instalacji; sam katalog node_modules zostaje też po instalacji przerwanej.
-  if (-not (Test-Path (Join-Path $korzen 'node_modules\.package-lock.json'))) {
-    Ustaw-Stan 'Pierwsze uruchomienie: instaluję zależności (kilka minut)…'
+  $znacznikInstalacji = Join-Path $korzen 'node_modules\.package-lock.json'
+  $zainstalowano = Test-Path $znacznikInstalacji
+  $noweZaleznosci = $zainstalowano -and (Get-Item (Join-Path $korzen 'package-lock.json')).LastWriteTimeUtc -gt (Get-Item $znacznikInstalacji -Force).LastWriteTimeUtc
+  if ($noweZaleznosci) {
+    # Działające serwery blokują pliki w node_modules, więc przed npm ci zatrzymujemy własne.
+    foreach ($para in @(@($Port, $skryptVite), @($PortHuba, $startHuba))) {
+      $proces = Proces-NaPorcie $para[0]
+      if (Proces-ZTegoKatalogu $proces $para[1]) {
+        Zapisz-Dziennik "Zmiana zależności: zatrzymuję PID $($proces.ProcessId) na porcie $($para[0])."
+        Stop-Process -Id $proces.ProcessId -Force
+        if (-not (Czekaj-NaZwolnieniePortu $para[0])) { throw "Port $($para[0]) nie zwolnił się po zatrzymaniu serwera. Uruchom ponownie komputer i spróbuj jeszcze raz." }
+        if ($para[0] -eq $Port) { $serwerDziala = $false }
+      }
+    }
+  }
+  if (-not $zainstalowano -or $noweZaleznosci) {
+    Ustaw-Stan $(if ($noweZaleznosci) { 'Zmieniły się zależności: instaluję je ponownie…' } else { 'Pierwsze uruchomienie: instaluję zależności (kilka minut)…' })
     if ((Uruchom-Npm 'ci' 'instalacja') -ne 0) { throw 'Instalacja zależności (npm ci) nie powiodła się. Sprawdź połączenie z internetem i uruchom ponownie.' }
   }
 
