@@ -83,12 +83,19 @@ async function odczytajRejestr({ git, katalogGit, galezie: wszystkie, nieczyteln
   // Kolejność jak w `npm run zadania`, bo przy remisie obowiązuje pierwszy zapis.
   const galezie = wszystkie.filter((galaz) => wybrane.has(galaz));
   const uwagi = wszystkie.length > galezie.length ? [`Odczytano tylko ${limitGalezi} z ${wszystkie.length} gałęzi, więc lista zadań może być niepełna.`] : [];
-  uwagi.push(...nieczytelneGalezie.map((ref) => `Nieczytelna gałąź ${ref}, więc lista zadań może być niepełna.`));
 
   const commity = [...new Set(galezie.map(({ commit }) => commit))];
-  const pliki = new Map((await poCztery(commity, async (commit) => [commit, await plikiCommita(git, commit)] as const)));
+  const pliki = new Map((await poCztery(commity, async (commit) => {
+    // Gałąź bez commita w lokalnym magazynie nie może ukryć pozostałych; brak programu git dotyczy wszystkich.
+    try { return [commit, await plikiCommita(git, commit)] as const; } catch (przyczyna) {
+      if ((przyczyna as { kod?: string }).kod === 'GIT_NIEDOSTEPNY') throw przyczyna;
+      return [commit, null] as const;
+    }
+  })));
+  const nieczytelneRefy = [...nieczytelneGalezie, ...galezie.filter(({ commit }) => !pliki.get(commit)).map(({ ref }) => ref)];
+  uwagi.push(...nieczytelneRefy.map((ref) => `Nieczytelna gałąź ${ref}, więc lista zadań może być niepełna.`));
   // Większość gałęzi nosi te same pliki, więc każda treść jest czytana raz.
-  const wersje = [...new Map([...pliki.values()].flat().map((plik) => [`${plik.blob}:${plik.nazwa}`, plik])).entries()];
+  const wersje = [...new Map([...pliki.values()].flatMap((lista) => lista ?? []).map((plik) => [`${plik.blob}:${plik.nazwa}`, plik])).entries()];
   if (!wersje.length && !uwagi.length) return { status: 'BRAK_REJESTRU' };
   if (wersje.length > limitPlikow) return blad(`Rejestr ma ponad ${limitPlikow} różnych zapisów zadań. Usuń scalone gałęzie i spróbuj ponownie.`);
   const tresci = new Map(await poCztery(wersje, async ([klucz, plik]) => [klucz, await odczytajTresc(git, plik)] as const));
@@ -96,7 +103,7 @@ async function odczytajRejestr({ git, katalogGit, galezie: wszystkie, nieczyteln
   const zapisy: { z: ZapisZadania; ref: string }[] = [];
   // Ta sama nieczytelna treść na wielu gałęziach to jedna uwaga.
   const nieczytelne = new Map<string, { plik: string; opis: string }>();
-  for (const { commit, ref } of galezie) for (const { blob, nazwa } of pliki.get(commit)!) {
+  for (const { commit, ref } of galezie) for (const { blob, nazwa } of pliki.get(commit) ?? []) {
     const klucz = `${blob}:${nazwa}`;
     const tresc = tresci.get(klucz)!;
     if (typeof tresc !== 'string') zapisy.push({ z: tresc, ref });

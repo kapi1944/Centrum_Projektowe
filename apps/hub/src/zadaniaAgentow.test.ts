@@ -215,9 +215,13 @@ testuj('czyta te same gałęzie co git for-each-ref: spakowane, nadpisane, zdaln
   sprawdz.deepEqual(otwarcie.repozytorium.galezie.map(({ ref, commit }) => `${commit} ${ref}`), wzorzec);
   sprawdz.deepEqual(otwarcie.repozytorium.nieczytelne, []);
 
-  await writeFile(join(repo, '.git', 'refs', 'heads', 'zepsuta'), 'x');
+  // Uszkodzone gałęzie są zgłaszane i nie ukrywają zadań z pozostałych.
+  const zepsute = { duza: 'x'.repeat(5000), 'bez-commita': 'a'.repeat(40), zera: '0'.repeat(40), zepsuta: 'x' };
+  for (const [nazwa, tresc] of Object.entries(zepsute)) await writeFile(join(repo, '.git', 'refs', 'heads', nazwa), tresc);
   const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
-  sprawdz.match(wynik.status === 'ODCZYTANO' ? wynik.uwagi[0] : '', /Nieczytelna gałąź refs\/heads\/zepsuta/);
+  if (wynik.status !== 'ODCZYTANO') return sprawdz.fail('Oczekiwano rejestru.');
+  sprawdz.equal(wynik.zadania.length, 1);
+  sprawdz.deepEqual(wynik.uwagi.map((uwaga) => /Nieczytelna gałąź refs\/heads\/([^,]+)/.exec(uwaga)?.[1]).sort(), Object.keys(zepsute).sort());
 });
 
 testuj('czyta repozytorium z identyfikatorami SHA-256', async () => {

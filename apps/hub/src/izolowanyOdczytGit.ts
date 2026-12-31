@@ -6,7 +6,9 @@ import { uruchomGit } from './lokalneRepozytorium.ts';
 // Odczyt repozytorium, które może być spreparowane. Git nie otwiera jego katalogu .git, więc nie wczytuje jego ustawień (include, core.*,
 // extensions.*), które mogą kierować na udział sieciowy. Gałęzie czyta ten moduł, a Git dostaje własny pusty katalog i sam magazyn obiektów.
 
-const limitPliku = 20_000_000;
+// Pliki .git, commondir i gałęzi mają jeden wiersz; packed-refs rośnie z liczbą gałęzi.
+const limitWiersza = 4096;
+const limitSpakowanych = 20_000_000;
 
 /** Ścieżka UNC, także w zapisie `\??\UNC\…`: samo sprawdzenie takiego pliku łączy się z obcym serwerem. */
 export const czySieciowa = (sciezka: string) => /^\s*(?:[\\/]{2}|[\\/]\?\?[\\/])/.test(sciezka);
@@ -21,10 +23,13 @@ async function rodzaj(sciezka: string): Promise<'katalog' | 'plik' | 'brak'> {
   let stan;
   try { stan = await lstat(sciezka); } catch { return 'brak'; } // lstat nie wchodzi w cel dowiązania
   if (stan.isSymbolicLink()) throw new OdwolanieZewnetrzne();
-  if (stan.isFile() && stan.size > limitPliku) throw new Error('Zbyt duży plik w .git.');
   return stan.isDirectory() ? 'katalog' : 'plik';
 }
-const tresc = async (plik: string) => await rodzaj(plik) === 'plik' ? readFile(plik, 'utf8') : '';
+/** Brak pliku to pusta treść, a zbyt duży plik to `null`. */
+async function tresc(plik: string, limit = limitWiersza): Promise<string | null> {
+  if (await rodzaj(plik) !== 'plik') return '';
+  return (await lstat(plik)).size > limit ? null : readFile(plik, 'utf8');
+}
 
 /** Cel z pliku `.git` lub `commondir`. Dowiązanie po drodze jest dozwolone tylko nad folderem, który wskazał sam użytkownik. */
 async function przejdz(folder: string, skad: string, cel: string): Promise<string> {
@@ -55,14 +60,16 @@ const czyCzytana = (ref: string) => /^refs\/(?:heads|remotes\/origin)\/./.test(r
 
 async function odczytajGalezie(glowny: string): Promise<{ galezie: Galaz[]; nieczytelne: string[] }> {
   const wartosci = new Map<string, string>();
-  for (const linia of (await tresc(join(glowny, 'packed-refs'))).split(/\r?\n/)) {
+  const spakowane = await tresc(join(glowny, 'packed-refs'), limitSpakowanych);
+  if (spakowane === null) throw new Error('Zbyt duży plik packed-refs.');
+  for (const linia of spakowane.split(/\r?\n/)) {
     const [, commit, ref] = /^([a-f0-9]+) (refs\/.+)$/.exec(linia) ?? [];
     if (commit && ref) wartosci.set(ref, commit);
   }
   // Osobny plik gałęzi jest nowszy niż jej wpis w packed-refs.
   for (const plik of await plikiKatalogu(join(glowny, 'refs'))) {
     const ref = relative(glowny, plik).replaceAll('\\', '/');
-    if (czyCzytana(ref)) wartosci.set(ref, (await tresc(plik)).trim());
+    if (czyCzytana(ref)) wartosci.set(ref, (await tresc(plik) ?? '').trim());
   }
   const galezie: Galaz[] = [];
   const nieczytelne: string[] = [];
@@ -97,19 +104,20 @@ export async function otworzIzolowane(folder: string): Promise<WynikOtwarcia> {
     const typ = await rodzaj(wejscie);
     let katalog = wejscie;
     if (typ === 'plik') { // osobny worktree albo podmoduł
-      const cel = /^gitdir: ([^\r\n]+)[\r\n]*$/.exec(await tresc(wejscie))?.[1];
+      const cel = /^gitdir: ([^\r\n]+)[\r\n]*$/.exec(await tresc(wejscie) ?? '')?.[1];
       if (!cel) return { stan: 'BRAK_GIT' };
       katalog = await przejdz(folder, folder, cel);
     }
     if (typ === 'brak' || await rodzaj(join(katalog, 'HEAD')) !== 'plik') return { stan: 'BRAK_GIT' };
-    const wspolny = (await tresc(join(katalog, 'commondir'))).replace(/[\r\n]+$/, '');
+    const wspolny = (await tresc(join(katalog, 'commondir')))?.replace(/[\r\n]+$/, '');
+    if (wspolny === undefined) return { stan: 'BRAK_GIT' };
     const glowny = wspolny ? await przejdz(folder, katalog, wspolny) : katalog;
     if (await rodzaj(join(glowny, 'reftable')) === 'katalog') return { stan: 'REFTABLE' };
     const obiekty = join(glowny, 'objects');
     if (await rodzaj(obiekty) !== 'katalog' || await rodzaj(join(glowny, 'refs')) !== 'katalog') return { stan: 'BRAK_GIT' };
     await plikiKatalogu(obiekty);
     // Pożyczone obiekty to jedyny odsyłacz, za którym Git poszedłby z samego magazynu.
-    if ((await tresc(join(obiekty, 'info', 'alternates'))).trim()) return { stan: 'ZEWNETRZNE' };
+    if ((await tresc(join(obiekty, 'info', 'alternates')))?.trim() !== '') return { stan: 'ZEWNETRZNE' };
     const odczyt = await odczytajGalezie(glowny);
     return { stan: 'OTWARTE', repozytorium: { katalogGit: glowny, ...odczyt, ...await przygotujGit(obiekty, odczyt.galezie[0]?.commit.length === 64) } };
   } catch (blad) {
