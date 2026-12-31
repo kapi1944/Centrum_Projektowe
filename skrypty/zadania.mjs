@@ -186,6 +186,13 @@ export function wybierzObowiazujace(zapisy) {
     .sort((a, b) => a.id.localeCompare(b.id, 'pl', { numeric: true }));
 }
 
+/** Składa rejestr z zapisów wszystkich gałęzi (`{ z, ref }`) i nieczytelnych plików (`{ plik, opis }`). Używa go też Hub Centrum. */
+export function zlozRejestr(zapisy, bledy) {
+  // Stara gałąź może nosić dawny zapis zadania już zamkniętego na main; nie ukrywa on żadnej rezerwacji.
+  const zamkniete = new Set(zapisy.filter(({ z, ref }) => ref.endsWith('/main') && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)).map(({ z }) => `zadania/${z.id}.json`));
+  return { zadania: wybierzObowiazujace(zapisy), sprzeczne: znajdzSprzeczneId(zapisy.map(({ z }) => z)), bledy: bledy.filter(({ plik }) => !zamkniete.has(plik)).map(({ opis }) => opis) };
+}
+
 export function zbierzZGalezi(korzen) {
   const galezie = git(korzen, 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes/origin').split('\n').filter((r) => r && !r.endsWith('/HEAD'));
   const zapisy = [];
@@ -195,9 +202,7 @@ export function zbierzZGalezi(korzen) {
     zapisy.push(...odczyt.zadania.map((z) => ({ z, ref })));
     bledy.push(...odczyt.bledy);
   }
-  // Stara gałąź może nosić dawny zapis zadania już zamkniętego na main; nie ukrywa on żadnej rezerwacji.
-  const zamkniete = new Set(zapisy.filter(({ z, ref }) => ref.endsWith('/main') && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)).map(({ z }) => `zadania/${z.id}.json`));
-  return { zadania: wybierzObowiazujace(zapisy), sprzeczne: znajdzSprzeczneId(zapisy.map(({ z }) => z)), bledy: bledy.filter(({ plik }) => !zamkniete.has(plik)).map(({ opis }) => opis) };
+  return zlozRejestr(zapisy, bledy);
 }
 
 function uruchom([polecenie, ...reszta]) {

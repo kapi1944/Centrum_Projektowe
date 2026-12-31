@@ -13,6 +13,20 @@ describe('Klient lokalnego Huba', () => {
     expect(await hubLokalny.listaKopii()).toEqual({ status: 'BLAD', komunikat: 'Brak miejsca.' });
   });
 
+  it('przyjmuje rejestr zadań i jego brak, a odrzuca zadanie o nieznanym statusie', async () => {
+    const zadanie = { id: 'CP-01', tytul: 'Próba', status: 'W_TOKU', ryzyko: 'R1', agent: 'codex', rola: 'wykonawca', galaz: null, zakres: [], zaleznosci: [], kryteria: [{ opis: 'A', wynik: 'PASS' }], testy: [],
+      recenzja: null, blokady: [], decyzje: [], nastepneKroki: [], pr: null, ostatnieZdarzenie: { czas: '2026-12-31T10:00:00Z', zdarzenie: 'Start' }, czekaNaScalenie: false };
+    const rejestr = { status: 'ODCZYTANO', zadania: [zadanie], uwagi: [], czas: '2026-12-31T10:00:00.000Z' };
+    odpowiedz(rejestr);
+    expect(await hubLokalny.zadaniaAgentow('C:\\x')).toEqual(rejestr);
+    odpowiedz({ status: 'BRAK_REJESTRU' });
+    expect(await hubLokalny.zadaniaAgentow('C:\\x')).toEqual({ status: 'BRAK_REJESTRU' });
+    for (const zmiana of [{ status: 'toString' }, { kryteria: [{ opis: 'A', wynik: 'OK' }] }, { ostatnieZdarzenie: null }]) {
+      odpowiedz({ ...rejestr, zadania: [{ ...zadanie, ...zmiana }] });
+      expect((await hubLokalny.zadaniaAgentow('C:\\x')).status).toBe('BLAD');
+    }
+  });
+
   it('zamienia brak połączenia, 403 i zły kształt na czytelny błąd', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Offline'));
     expect(await hubLokalny.skanuj(['C:\\x'])).toMatchObject({ status: 'BLAD', komunikat: expect.stringContaining('nie odpowiada') });

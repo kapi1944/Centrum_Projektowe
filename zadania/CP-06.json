@@ -23,7 +23,8 @@
     "apps/web/src/pages/ZadaniaAgentow.test.tsx",
     "apps/web/src/app/**",
     "apps/web/src/main.tsx",
-    "apps/web/src/shared/style.css"
+    "apps/web/src/shared/style.css",
+    "uruchom/uruchom-centrum.ps1"
   ],
   "zaleznosci": [
     "CP-00.3"

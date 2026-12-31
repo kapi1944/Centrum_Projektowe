@@ -53,7 +53,7 @@ function Uruchom-Node($argumenty, $katalog, $nazwaDziennika) {
 
 function Hub-Nieaktualny($proces) {
   # Node nie przeładowuje kodu, więc Hub uruchomiony przed zmianą źródeł działa w starej wersji.
-  $zrodla = (Join-Path $korzen 'apps\hub\src'), (Join-Path $korzen 'apps\hub\package.json')
+  $zrodla = (Join-Path $korzen 'apps\hub\src'), (Join-Path $korzen 'apps\hub\package.json'), (Join-Path $korzen 'skrypty\zadania.mjs')
   $najnowszy = Get-ChildItem -Path $zrodla -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -notlike '*.test.ts' } |
     Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1

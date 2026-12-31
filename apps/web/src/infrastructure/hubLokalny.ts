@@ -1,5 +1,6 @@
 import type { BladHuba, HubLokalny, OpisKopii } from '../domain/hubLokalny';
 import type { ZnalezioneRepozytorium } from '../domain/importProjektow';
+import { statusyZadania, wynikiKontroli, type CzytnikZadanAgentow, type ZadanieAgenta } from '../domain/zadaniaAgentow';
 import { adresLokalnegoHuba } from './lokalneRepozytoriumHub';
 
 const brakHuba = 'Lokalny Hub nie odpowiada. Uruchom Centrum skrótem z pulpitu.';
@@ -20,6 +21,17 @@ function znalezione(wartosc: unknown): wartosc is ZnalezioneRepozytorium {
     && liczba(wartosc.zmiany) && liczba(wartosc.nieSledzone) && listaTekstow(wartosc.technologie) && listaTekstow(wartosc.dokumentacja);
 }
 
+function kontrola(wartosc: unknown): boolean { return rekord(wartosc) && tekst(wartosc.opis) && tekst(wartosc.wynik) && Object.hasOwn(wynikiKontroli, wartosc.wynik); }
+function zadanieAgenta(wartosc: unknown): wartosc is ZadanieAgenta {
+  return rekord(wartosc) && ['id', 'tytul', 'agent', 'rola'].every((pole) => tekst(wartosc[pole])) && tekst(wartosc.status) && Object.hasOwn(statusyZadania, wartosc.status)
+    && tekst(wartosc.ryzyko) && ['R0', 'R1', 'R2', 'R3'].includes(wartosc.ryzyko) && tekstLubNull(wartosc.galaz)
+    && ['zakres', 'zaleznosci', 'blokady', 'decyzje', 'nastepneKroki'].every((pole) => listaTekstow(wartosc[pole]))
+    && [wartosc.kryteria, wartosc.testy].every((lista) => Array.isArray(lista) && lista.every(kontrola))
+    && (wartosc.recenzja === null || (rekord(wartosc.recenzja) && tekst(wartosc.recenzja.recenzent) && tekst(wartosc.recenzja.wynik)))
+    && (wartosc.pr === null || Number.isSafeInteger(wartosc.pr)) && typeof wartosc.czekaNaScalenie === 'boolean'
+    && rekord(wartosc.ostatnieZdarzenie) && tekst(wartosc.ostatnieZdarzenie.zdarzenie) && Number.isFinite(Date.parse(String(wartosc.ostatnieZdarzenie.czas)));
+}
+
 async function zapytaj<T>(sciezka: string, cialo: unknown, limit: number, poprawna: (dane: Record<string, unknown>) => boolean): Promise<T | BladHuba> {
   const blad = (komunikat: string): BladHuba => ({ status: 'BLAD', komunikat });
   let odpowiedz: Response;
@@ -36,9 +48,11 @@ async function zapytaj<T>(sciezka: string, cialo: unknown, limit: number, popraw
   return rekord(dane) && poprawna(dane) ? dane as T : blad(zlaOdpowiedz);
 }
 
-export const hubLokalny: HubLokalny = {
+export const hubLokalny: HubLokalny & CzytnikZadanAgentow = {
   zapiszKopie: (kopia) => zapytaj('/kopie/zapisz', { kopia }, 30_000, (dane) => (dane.status === 'ZAPISANO' || dane.status === 'BEZ_ZMIAN') && opisKopii(dane.kopia) && tekst(dane.katalog)),
   listaKopii: () => zapytaj('/kopie/lista', {}, 8000, (dane) => dane.status === 'ODCZYTANO' && Array.isArray(dane.kopie) && dane.kopie.every(opisKopii) && tekst(dane.katalog)),
   odczytajKopie: (nazwa) => zapytaj('/kopie/odczyt', { nazwa }, 30_000, (dane) => dane.status === 'ODCZYTANO' && tekst(dane.tresc)),
+  zadaniaAgentow: (sciezka) => zapytaj('/repozytorium/zadania', { sciezka }, 60_000, (dane) => dane.status === 'BRAK_REJESTRU'
+    || (dane.status === 'ODCZYTANO' && Array.isArray(dane.zadania) && dane.zadania.every(zadanieAgenta) && listaTekstow(dane.uwagi) && Number.isFinite(Date.parse(String(dane.czas))))),
   skanuj: (katalogi) => zapytaj('/repozytoria/skan', { katalogi }, 120_000, (dane) => dane.status === 'ODCZYTANO' && Array.isArray(dane.repozytoria) && dane.repozytoria.every(znalezione) && listaTekstow(dane.ostrzezenia)),
 };
