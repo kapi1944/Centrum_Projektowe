@@ -73,7 +73,8 @@
     },
     {
       "opis": "Ręczny eksport i import pliku w przeglądarce",
-      "wynik": "NOT_TESTED"
+      "wynik": "PASS",
+      "dowod": "Port 5183, tryb Zastąp"
     }
   ],
   "recenzja": {
@@ -88,7 +89,7 @@
   ],
   "nastepneKroki": [],
   "commity": [],
-  "pr": null,
+  "pr": 13,
   "historia": [
     {
       "czas": "2026-12-31T14:45:00Z",
