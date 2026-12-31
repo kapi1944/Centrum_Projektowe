@@ -2,13 +2,14 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import type { StanKopii } from '../domain/hubLokalny';
 import { EtykietaStatusu, PrzyciskAkcji } from '../shared/Komponenty';
-import { House as IkonaStartu, LayoutGrid as IkonaProjektow, Inbox as IkonaSkrzynki, CircleAlert as IkonaUwagi, Database as IkonaDanych, ArrowUpRight as IkonaOtwierania, ListChecks as IkonaUstalen, History as IkonaKorekt, GitBranch as IkonaRepozytorium, PanelLeftClose as IkonaZwijania, PanelLeftOpen as IkonaRozwijania, Menu as IkonaMenu, X as IkonaZamkniecia } from 'lucide-react';
+import { House as IkonaStartu, LayoutGrid as IkonaProjektow, Inbox as IkonaSkrzynki, CircleAlert as IkonaUwagi, Database as IkonaDanych, ArrowUpRight as IkonaOtwierania, ListChecks as IkonaUstalen, History as IkonaKorekt, GitBranch as IkonaRepozytorium, PanelLeftClose as IkonaZwijania, PanelLeftOpen as IkonaRozwijania, Bot as IkonaAgentow, Menu as IkonaMenu, X as IkonaZamkniecia } from 'lucide-react';
 
 const pozycjeNawigacji = [
   { adres: '/', etykieta: 'Start', Ikona: IkonaStartu },
   { adres: '/projekty', etykieta: 'Projekty', Ikona: IkonaProjektow },
   { adres: '/inbox', etykieta: 'Skrzynka', Ikona: IkonaSkrzynki },
   { adres: '/uwaga', etykieta: 'Wymaga uwagi', Ikona: IkonaUwagi },
+  { adres: '/agenci', etykieta: 'Zadania agentów', Ikona: IkonaAgentow },
   { adres: '/dane', etykieta: 'Dane i kopie zapasowe', Ikona: IkonaDanych },
 ];
 

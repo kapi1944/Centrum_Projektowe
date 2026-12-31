@@ -3,6 +3,7 @@ import type { StanHuba } from '@centrum-projektowe/contracts';
 import { listaKopii, odczytajKopie, zapiszKopie } from './kopieLokalne.ts';
 import { odczytajLokalneRepozytorium } from './lokalneRepozytorium.ts';
 import { skanujKatalogi } from './skanRepozytoriow.ts';
+import { odczytajZadaniaAgentow } from './zadaniaAgentow.ts';
 
 // Tylko aplikacja uruchomiona lokalnie na porcie 5173 może czytać odpowiedzi Huba.
 // CENTRUM_ORIGIN zastępuje tę listę w odizolowanym środowisku deweloperskim i przyjmuje wyłącznie adres 127.0.0.1.
@@ -24,6 +25,7 @@ const trasy: Record<string, Trasa> = {
     limitCiala: 4096, wymagaOrigin: false,
     wykonaj: (cialo) => odczytajLokalneRepozytorium(typeof cialo === 'object' && cialo !== null && !Array.isArray(cialo) ? (cialo as Record<string, unknown>).sciezka : undefined),
   },
+  '/repozytorium/zadania': { limitCiala: 4096, wymagaOrigin: true, wykonaj: odczytajZadaniaAgentow },
   '/repozytoria/skan': { limitCiala: 16_384, wymagaOrigin: true, wykonaj: skanujKatalogi },
   '/kopie/zapisz': { limitCiala: 64 * 1024 * 1024, wymagaOrigin: true, wykonaj: (cialo) => zapiszKopie(cialo) },
   '/kopie/lista': { limitCiala: 4096, wymagaOrigin: true, wykonaj: () => listaKopii() },
