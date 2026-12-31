@@ -24,9 +24,10 @@ Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu`. Historię ma Git
 - 2026-12-18, ankieta [runda 1](../ankiety/decyzje/runda-1.md): najpierw dopracować Centrum; stack Copilota React + Vite + TS + Node + SQLite; usunąć scalone gałęzie.
 - 2026-12-28: stała zgoda na PR i scalanie po zielonych kontrolach (zapisana w AGENTS.md).
 - 2026-12-29: model oceny Copilota zaakceptowany („tak”).
+- 2026-12-29: odbiór rdzenia P5 — reguły bramek przyjęte („Przyjmuję reguły”). Nie obejmuje zgody na zapis danych ani ekran.
 
 ## Otwarte pytania
-- Odbiór rdzenia P5 przez użytkownika.
+- P5, przed budową ekranu: jak stała zgoda na scalanie (AGENTS.md) ma się do bramki Publikacja.
 - Ochrona `main`: sama blokada force-push albo wymagany `Quality`.
 - Stare scalone gałęzie czekają na ręczne usunięcie przez użytkownika (strażnik blokuje agenta): zdalne `claude/p3-sprawdz-stan-01`, `codex/ux-rescue-01`, `docs/decyzje-ankiety-r1`, `feat/uruchamianie-jednym-kliknieciem`; lokalne `claude/agenci-i-skille-01`, `claude/p3-sprawdz-stan-01`, `codex/ux-rescue-01`.
 - Odłożone w Centrum: odnośniki tekstowe 21–22 px; launcher nie restartuje działającego Huba po aktualizacji.
