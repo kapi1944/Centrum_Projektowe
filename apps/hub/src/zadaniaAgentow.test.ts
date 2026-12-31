@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strict as sprawdz } from 'node:assert';
 import { after, test as testuj } from 'node:test';
 import { zbierzZGalezi } from '../../../skrypty/zadania.mjs';
+import { otworzIzolowane } from './izolowanyOdczytGit.ts';
 import { odczytajZadaniaAgentow } from './zadaniaAgentow.ts';
 
 const katalogiTestowe: string[] = [];
@@ -99,7 +100,7 @@ testuj('nie pokazuje zadań repozytorium nadrzędnego przy uszkodzonym .git', as
   // Wygląda jak repozytorium, ale Git je odrzuca; nie może wtedy otworzyć nadrzędnego.
   await mkdir(join(repo, 'podprojekt', '.git', 'refs'));
   await writeFile(join(repo, 'podprojekt', '.git', 'HEAD'), 'zepsuty');
-  sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: join(repo, 'podprojekt') })), /nie jest repozytorium Git/);
+  sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: join(repo, 'podprojekt') })), /BRAK_REJESTRU/);
 });
 
 testuj('zgłasza plik bez lokalnej treści i zadanie z za długą listą', async () => {
@@ -146,7 +147,7 @@ testuj('przy zbyt wielu ścieżkach pomija porównanie i mówi o tym', async () 
   sprawdz.deepEqual(wynik.status === 'ODCZYTANO' ? wynik.uwagi : [], ['Nie sprawdzono kolizji rezerwacji: aktywne zadania mają ponad 1000 ścieżek.']);
 });
 
-testuj('nie idzie za .git, który odsyła na udział sieciowy lub dołącza ustawienia', async () => {
+testuj('nie idzie za .git, który odsyła poza repozytorium', async () => {
   const zewnetrzne = async (przygotuj: (repo: string) => Promise<void>) => {
     const repo = await repozytorium();
     await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
@@ -154,35 +155,77 @@ testuj('nie idzie za .git, który odsyła na udział sieciowy lub dołącza usta
     const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
     sprawdz.match(wynik.status === 'BLAD' ? wynik.komunikat : 'odczytano', /odsyła poza zwykłe repozytorium/);
   };
-  const dopisz = (tekst: string) => (repo: string) => appendFile(join(repo, '.git', 'config'), tekst);
-  await zewnetrzne(dopisz('[include]\n\tpath = //serwer.invalid/x\n'));
-  await zewnetrzne(dopisz('[core]\n\tworktree = "\\\\\\\\serwer.invalid\\\\x"\n'));
-  await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), '//serwer.invalid/x/objects\n'));
   await zewnetrzne((repo) => writeFile(join(repo, '.git', 'commondir'), '//serwer.invalid/x\n'));
-  // Zapisy, które Git czyta inaczej, niż wyglądają w tekście.
-  await zewnetrzne(dopisz('[core] [include] path = dalej.cfg\n'));
-  await zewnetrzne(dopisz('# komentarz \\\n[include]\n\tpath = //serwer.invalid/x\n'));
-  await zewnetrzne(dopisz('[remote "x"]\n\turl = x\\\\\n[include] path = //serwer.invalid/x\n'));
-  await zewnetrzne(dopisz('[includeIf "gitdir:**"]\n\tpath = dalej.cfg\n'));
-  await zewnetrzne(dopisz('[extensions]\n\trefStorage = files:////serwer.invalid/x\n'));
-  await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), '"\\057\\057serwer.invalid/x/objects"\n'));
-  await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), '\\??\\UNC\\serwer.invalid\\x\n'));
-  await zewnetrzne(async (repo) => {
-    const cel = join(repo, 'cel');
-    await mkdir(cel);
-    await symlink(cel, join(repo, '.git', 'refs', 'heads', 'dowiazanie'), 'junction');
+  for (const wpis of ['//serwer.invalid/x/objects', '"\\057\\057serwer.invalid/x/objects"', '\\??\\UNC\\serwer.invalid\\x']) {
+    await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), `${wpis}\n`));
+  }
+  for (const miejsce of [['refs', 'heads', 'x'], ['objects', 'zz'], ['reftable']]) await zewnetrzne(async (repo) => {
+    await mkdir(join(repo, 'cel'));
+    await symlink(join(repo, 'cel'), join(repo, '.git', ...miejsce), 'junction');
   });
+  for (const cel of ['//serwer.invalid/x/.git', '\\??\\UNC\\serwer.invalid\\x']) {
+    const wskaznik = await realpath(await mkdtemp(join(tmpdir(), 'hub-zadania-')));
+    katalogiTestowe.push(wskaznik);
+    await writeFile(join(wskaznik, '.git'), `gitdir: ${cel}\n`);
+    sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: wskaznik })), /odsyła poza zwykłe repozytorium/);
+  }
+  // Dowiązanie w środku ścieżki.
+  const repo = await repozytorium();
+  const posredni = await realpath(await mkdtemp(join(tmpdir(), 'hub-zadania-')));
+  katalogiTestowe.push(posredni);
+  await symlink(repo, join(posredni, 'link'), 'junction');
+  await writeFile(join(posredni, '.git'), 'gitdir: link/.git\n');
+  sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: posredni })), /odsyła poza zwykłe repozytorium/);
+});
 
-  const wskaznik = await realpath(await mkdtemp(join(tmpdir(), 'hub-zadania-')));
-  katalogiTestowe.push(wskaznik);
-  await writeFile(join(wskaznik, '.git'), 'gitdir: //serwer.invalid/x/.git\n');
-  sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: wskaznik })), /odsyła poza zwykłe repozytorium/);
+testuj('nie wczytuje ustawień czytanego repozytorium', async () => {
+  const repo = await repozytorium();
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
+  // Git przerywa pracę na niepoprawnym pliku ustawień, więc udany odczyt dowodzi, że go nie otworzył.
+  await writeFile(join(repo, '.git', 'config'), '[niepoprawne');
+  await writeFile(join(repo, '.git', 'config.worktree'), '[niepoprawne');
+  sprawdz.throws(() => git(repo, 'for-each-ref'));
+  sprawdz.equal((await odczytajZadaniaAgentow({ sciezka: repo })).status, 'ODCZYTANO');
+});
 
-  // Zwykły adres zdalny na udziale jest tylko tekstem i nie przeszkadza.
-  const zwykle = await repozytorium();
-  await zapisz(zwykle, 'CP-01.json', zadanie('CP-01'));
-  await dopisz('[remote "origin"]\n\turl = //serwer.invalid/repo.git\n')(zwykle);
-  sprawdz.equal((await odczytajZadaniaAgentow({ sciezka: zwykle })).status, 'ODCZYTANO');
+testuj('nie otwiera folderu jako repozytorium bez kopii roboczej, gdy jego .git jest niepełny', async () => {
+  const repo = await repozytorium();
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
+  for (const nazwa of ['HEAD', 'config', 'objects', 'refs']) await cp(join(repo, '.git', nazwa), join(repo, nazwa), { recursive: true });
+  await rm(join(repo, '.git', 'HEAD'));
+  sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: repo })), /nie jest głównym folderem/);
+});
+
+testuj('czyta te same gałęzie co git for-each-ref: spakowane, nadpisane, zdalne i symboliczne', async () => {
+  const repo = await repozytorium();
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01', { tytul: 'Stary' }));
+  git(repo, 'branch', 'gałąź/ż');
+  git(repo, 'branch', 'a-b');
+  git(repo, 'branch', 'a/b');
+  git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+  git(repo, 'symbolic-ref', 'refs/heads/skrot', 'refs/heads/main');
+  git(repo, 'tag', '-a', 'v1', '-m', 'v1');
+  git(repo, 'pack-refs', '--all');
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01', { tytul: 'Nowy' }));
+  const otwarcie = await otworzIzolowane(repo);
+  if (otwarcie.stan !== 'OTWARTE') return sprawdz.fail(otwarcie.stan);
+  await otwarcie.repozytorium.zamknij();
+  const wzorzec = git(repo, 'for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/remotes/origin').trim().split('\n').filter((linia) => !linia.endsWith('/HEAD'));
+  sprawdz.deepEqual(otwarcie.repozytorium.galezie.map(({ ref, commit }) => `${commit} ${ref}`), wzorzec);
+  sprawdz.deepEqual(otwarcie.repozytorium.nieczytelne, []);
+
+  await writeFile(join(repo, '.git', 'refs', 'heads', 'zepsuta'), 'x');
+  const wynik = await odczytajZadaniaAgentow({ sciezka: repo });
+  sprawdz.match(wynik.status === 'ODCZYTANO' ? wynik.uwagi[0] : '', /Nieczytelna gałąź refs\/heads\/zepsuta/);
+});
+
+testuj('czyta repozytorium z identyfikatorami SHA-256', async () => {
+  const repo = await realpath(await mkdtemp(join(tmpdir(), 'hub-zadania-')));
+  katalogiTestowe.push(repo);
+  git(repo, 'init', '-b', 'main', '--object-format=sha256');
+  await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
+  sprawdz.equal((await odczytajZadaniaAgentow({ sciezka: repo })).status, 'ODCZYTANO');
 });
 
 testuj('przy remisie i gałęzi release/main zwraca to samo co npm run zadania', async () => {
