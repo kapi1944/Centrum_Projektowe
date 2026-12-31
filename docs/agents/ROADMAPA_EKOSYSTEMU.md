@@ -1,5 +1,7 @@
 # Roadmapa ekosystemu: Centrum Projektowe + Osobisty Copilot + agenci
 
+> Historyczna. Aktualny stan funkcji i kolejność etapów Centrum: [CP-00_AUDYT_I_PLAN](../automatyzacja/CP-00_AUDYT_I_PLAN.md).
+
 Stan: 2026-11-21, aktualizacja 2026-12-11 (P3 i rdzeń P5 na `main`, HEAD `8a5a57b`). Legenda: ✅ zaimplementowane i sprawdzone · 🔵 w trakcie · 🟠 wymaga decyzji · 🔴 blokada · ⚪ zaplanowane/niezweryfikowane. Źródło założeń: Master Context 2026-11-21 (dokument wejściowy, nie jest w repo); stan faktyczny zweryfikowano w Git i kodzie.
 
 ## Stan rzeczywisty (zweryfikowany 2026-11-21)
