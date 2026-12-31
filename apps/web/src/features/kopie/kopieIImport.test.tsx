@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Aplikacja } from '../../app/Aplikacja';
 import type { HubLokalny } from '../../domain/hubLokalny';
 import { polaczenieZKandydata, przygotujKandydatow, type ZnalezioneRepozytorium } from '../../domain/importProjektow';
+import { sprawdzPolaProjektuPrzedZapisem } from '../../domain/kontekstRepozytorium';
 import type { KopiaZapasowa } from '../../domain/kopieZapasowe';
 import { utworzProjekt } from '../../domain/operacje';
 import { utworzRepozytoriumIndexedDb } from '../../infrastructure/repozytoriumIndexedDb';
@@ -107,6 +108,11 @@ describe('Tekst podobny do sekretu', () => {
     await osoba.click(screen.getByRole('button', { name: 'Dodaj projekt' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('wstrzymałaby wszystkie kopie');
     expect(await repozytorium.pobierzProjekty()).toEqual([]);
+  });
+
+  it('zatrzymuje pole projektu, które stałoby się podejrzane dopiero w opisie następnej zmiany', () => {
+    for (const nastepnyKrok of ['Ustalić hasło:', 'Dodać autoryzację Bearer', 'Bearer ']) expect(() => sprawdzPolaProjektuPrzedZapisem({ nazwa: 'Projekt', nastepnyKrok })).toThrow('wstrzymałaby wszystkie kopie');
+    expect(() => sprawdzPolaProjektuPrzedZapisem({ nazwa: 'Projekt', nastepnyKrok: 'Ustalić hasło administratora', status: 'ACTIVE' })).not.toThrow();
   });
 });
 

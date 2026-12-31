@@ -54,6 +54,10 @@ export class BladPodejrzanejTresci extends Error {
 export function sprawdzPrzedZapisem(wartosc: unknown): void {
   try { sprawdzBrakSekretow(wartosc); } catch { throw new BladPodejrzanejTresci(); }
 }
+/** Historia zapisuje zmianę pola projektu jako „stare → nowe”, więc „hasło:” na końcu pola stałoby się podejrzane dopiero przy następnej edycji. */
+export function sprawdzPolaProjektuPrzedZapisem(pola: object): void {
+  for (const pole of Object.values(pola)) if (typeof pole === 'string') sprawdzPrzedZapisem(`${pole.trim()} → x`);
+}
 function rekord(wartosc: unknown): wartosc is Record<string, unknown> { return !!wartosc && typeof wartosc === 'object' && !Array.isArray(wartosc); }
 function tekst(wartosc: unknown): wartosc is string { return typeof wartosc === 'string'; }
 function id(wartosc: unknown): boolean { return tekst(wartosc) && !!wartosc.trim(); }

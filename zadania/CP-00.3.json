@@ -2,7 +2,7 @@
   "wersja": 1,
   "id": "CP-00.3",
   "tytul": "Automatyczne kopie na dysku i import projektów ze skanu (CP-00.3 i CP-00.4)",
-  "status": "RECENZJA",
+  "status": "ZAKONCZONE",
   "ryzyko": "R2",
   "wykonawca": {
     "agent": "claude-code",
@@ -57,20 +57,30 @@
     {
       "opis": "Zgodność kopii v1–v5 i IndexedDB bez zmian",
       "wynik": "PASS",
-      "dowod": "Istniejące testy importu, 357/357"
+      "dowod": "Istniejące testy importu v1–v5"
+    },
+    {
+      "opis": "Tekst podobny do sekretu jest zatrzymywany przed zapisem, więc nie wstrzyma kopii",
+      "wynik": "PASS",
+      "dowod": "kopieIImport.test.tsx"
     }
   ],
   "testy": [
     {
-      "opis": "Hub 26/26, web 357/357, lint, typy, build",
-      "wynik": "PASS"
+      "opis": "Hub, web, lint, typy, build",
+      "wynik": "PASS",
+      "dowod": "Lokalnie oraz quality na PR"
     },
     {
       "opis": "Ręczny eksport i import pliku w przeglądarce",
       "wynik": "NOT_TESTED"
     }
   ],
-  "recenzja": null,
+  "recenzja": {
+    "recenzent": "claude-subagent",
+    "wynik": "ZAAKCEPTOWANA",
+    "dowod": "Commit b848d6a po trzech rundach; ostatnia uwaga P2 poprawiona z testem. Recenzja Codexa przerwana limitem konta"
+  },
   "zgodaUzytkownika": null,
   "blokady": [],
   "decyzje": [
@@ -87,6 +97,10 @@
     {
       "czas": "2026-12-31T15:08:00Z",
       "zdarzenie": "Pierwsza recenzja: 13 uwag, poprawione; trwa sprawdzenie poprawek"
+    },
+    {
+      "czas": "2026-12-31T15:15:37Z",
+      "zdarzenie": "Recenzja zaakceptowana, zadanie gotowe do scalenia"
     }
   ]
 }
