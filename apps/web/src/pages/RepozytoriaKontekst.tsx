@@ -62,8 +62,10 @@ function SynchronizacjaGitHub({ repo, dane, projektId, wykonaj }: { repo: Polacz
   const status = zapis.zajety ? 'SPRAWDZANIE' : statusPolaczenia(repo, teraz);
   function uruchom(zakres?: ZakresGitHub) {
     void zapis.zapisz(async () => {
-      kontroler.current = new AbortController();
-      await synchronizuj(repo, dane, wykonaj, kontroler.current.signal, zakres);
+      const { signal } = kontroler.current = new AbortController();
+      let zapisano = false;
+      await synchronizuj(repo, dane, async (operacja) => { await wykonaj(operacja); zapisano = true; }, signal, zakres);
+      if (signal.aborted && !zapisano) throw new Error('Anulowano. Zachowano poprzedni stan.');
       ustawTeraz(Date.now());
     });
   }

@@ -124,6 +124,21 @@ describe('Repozytoria i generator kontekstu w UI', () => {
       await osoba.click(screen.getByRole('button', { name: 'Wygeneruj podgląd' })); expect(screen.getByLabelText('Podgląd Markdown')).not.toHaveValue(expect.stringContaining('Wybrana praca'));
     } finally { vi.restoreAllMocks(); vi.unstubAllGlobals(); }
   });
+  it('po anulowaniu synchronizacji nie potwierdza zapisu, którego nie było', async () => {
+    const repo = await przygotuj(); const osoba = osobaTestowa.setup();
+    const przed = await repo.pobierzRepozytoria();
+    await repo.wykonajOperacjeRepozytorium({ rodzaj: 'zapisz', oczekiwanaWersja: null, rekord: { ...przed.polaczeniaRepozytoriow[0]!, id: 'gh1', nazwa: 'Z GitHuba', dostawca: 'GITHUB', adresZdalny: 'https://github.com/owner/anulowane', wersja: 1 } });
+    vi.stubGlobal('fetch', vi.fn((_: string, opcje: RequestInit) => new Promise((_ok, blad) => { opcje.signal!.addEventListener('abort', () => blad(new DOMException('Przerwano', 'AbortError'))); })));
+    try {
+      render(<MemoryRouter initialEntries={['/projekty/p1/repozytoria']}><Aplikacja repozytorium={repo} /></MemoryRouter>);
+      const sekcja = within(await screen.findByRole('region', { name: 'Synchronizacja Z GitHuba' }));
+      await osoba.click(sekcja.getByRole('button', { name: 'Synchronizuj' }));
+      await osoba.click(await sekcja.findByRole('button', { name: 'Anuluj sprawdzanie' }));
+      expect(await sekcja.findByText('Anulowano. Zachowano poprzedni stan.')).toBeInTheDocument();
+      expect(sekcja.queryByText('Zapisano lokalnie.')).not.toBeInTheDocument();
+      expect((await repo.pobierzRepozytoria()).polaczeniaRepozytoriow.find((rekord) => rekord.id === 'gh1')?.github).toBeUndefined();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('importuje raport jako dane niezweryfikowane i zachowuje formularz po błędnym zapisie', async () => {
     const repo = await przygotuj(); const osoba = osobaTestowa.setup();
     render(<MemoryRouter initialEntries={['/projekty/p1/repozytoria']}><Aplikacja repozytorium={repo} /></MemoryRouter>);
