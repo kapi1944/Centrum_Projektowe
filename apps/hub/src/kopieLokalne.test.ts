@@ -50,25 +50,37 @@ testuj('równoległe zapisy są kolejkowane, a obce pliki nietknięte', async ()
   const wyniki = await Promise.all(Array.from({ length: 30 }, (_, i) => zapiszKopie(kopia([`p${i}`]), katalog, zegar(`2026-12-31T10:${String(i).padStart(2, '0')}:00Z`))));
   sprawdz.ok(wyniki.every((wynik) => wynik.status === 'ZAPISANO'));
   const pliki = await readdir(katalog);
-  // 20 najnowszych i największa („start” ma najdłuższą nazwę projektu).
-  sprawdz.equal(pliki.filter((nazwa) => nazwa.startsWith('centrum-')).length, 21);
+  // Wszystkie kopie z ostatnich 48 godzin zostają.
+  sprawdz.equal(pliki.filter((nazwa) => nazwa.startsWith('centrum-')).length, 31);
   sprawdz.ok(!pliki.some((nazwa) => nazwa.endsWith('.tmp')));
   sprawdz.equal(await readFile(join(katalog, 'moje-notatki.json'), 'utf8'), 'nie ruszać');
 });
 
-testuj('seria małych zapisów tego samego dnia nie usuwa największej kopii', async () => {
+testuj('ucięta najnowsza kopia nie jest uznawana za aktualną', async () => {
   const katalog = await nowyKatalog();
-  const pelna = await zapiszKopie(kopia(Array.from({ length: 50 }, (_, i) => `projekt-${i}`)), katalog, zegar('2026-12-31T08:00:00Z'));
-  for (let i = 0; i < 25; i += 1) await zapiszKopie(kopia([`m${i}`]), katalog, zegar(`2026-12-31T10:${String(i).padStart(2, '0')}:00Z`));
-  const lista = await listaKopii(katalog);
-  sprawdz.ok(pelna.status === 'ZAPISANO' && lista.status === 'ODCZYTANO' && lista.kopie.some((plik) => plik.nazwa === pelna.kopia.nazwa));
+  const pierwsza = await zapiszKopie(kopia(['a']), katalog, zegar('2026-12-31T10:00:00Z'));
+  if (pierwsza.status !== 'ZAPISANO') return sprawdz.fail('Oczekiwano zapisu.');
+  await writeFile(join(katalog, pierwsza.kopia.nazwa), '');
+  sprawdz.equal((await zapiszKopie(kopia(['a']), katalog, zegar('2026-12-31T10:01:00Z'))).status, 'ZAPISANO');
+});
+
+testuj('ostatni pełny stan przetrwa utratę danych i wiele późniejszych zapisów', () => {
+  const plik = (czas: Date, rozmiar: number) => ({ nazwa: `centrum-${czas.toISOString().replace(/[:.]/g, '-')}-0123456789abcdef.json`, rozmiar });
+  const minuta = (i: number) => new Date(Date.parse('2026-12-31T08:00:00Z') + i * 60_000);
+  // Rano jeden duży wpis, potem rosnące dane, utrata i praca na prawie pustej bazie, także następnego dnia i po tygodniu.
+  const rosnace = Array.from({ length: 10 }, (_, i) => plik(minuta(1 + i), 4000 + i * 500));
+  const poUtracie = [...Array.from({ length: 250 }, (_, i) => plik(minuta(20 + i), 900 + i)), ...Array.from({ length: 30 }, (_, i) => plik(minuta(7 * 1440 + i), 1200 + i))];
+  const usuwane = wybierzDoUsuniecia([plik(minuta(0), 9000), ...rosnace, ...poUtracie]);
+  sprawdz.ok(!usuwane.includes(rosnace[9].nazwa));
+  sprawdz.ok(usuwane.length > 200);
+  // Przed utratą i do 20 zmian po niej w ciągu 48 godzin nic z tego dnia nie znika.
+  sprawdz.deepEqual(wybierzDoUsuniecia([plik(minuta(0), 9000), ...rosnace, ...poUtracie.slice(0, 20)]), []);
 });
 
 testuj('porządkowanie zostawia ostatnią kopię dnia i miesiąca', () => {
   const nazwa = (czas: string) => `centrum-${czas.replace(/[:.]/g, '-')}-0123456789abcdef.json`;
-  const dzis = Array.from({ length: 25 }, (_, i) => nazwa(`2026-12-31T${String(i % 24).padStart(2, '0')}:${String(i).padStart(2, '0')}:00.000Z`));
-  const dawne = [nazwa('2026-12-30T08:00:00.000Z'), nazwa('2026-12-30T20:00:00.000Z'), nazwa('2025-03-01T08:00:00.000Z'), nazwa('2025-03-09T08:00:00.000Z')];
-  const usuwane = wybierzDoUsuniecia([...dzis, ...dawne, 'obcy.json']);
-  sprawdz.ok(usuwane.includes(dawne[0]) && !usuwane.includes(dawne[1]) && !usuwane.includes(dawne[3]) && !usuwane.includes('obcy.json'));
-  sprawdz.equal(usuwane.filter((n) => dzis.includes(n)).length, 5);
+  const dzis = Array.from({ length: 24 }, (_, i) => nazwa(`2026-12-31T${String(i).padStart(2, '0')}:00:00.000Z`));
+  const dawne = [nazwa('2026-12-20T08:00:00.000Z'), nazwa('2026-12-20T20:00:00.000Z'), nazwa('2025-03-01T08:00:00.000Z'), nazwa('2025-03-09T08:00:00.000Z')];
+  // Marzec 2025 mieści się też w 30 dniach z kopiami, więc zostają obie jego kopie.
+  sprawdz.deepEqual(wybierzDoUsuniecia([...dzis, ...dawne, 'obcy.json'].map((plik) => ({ nazwa: plik, rozmiar: 1000 }))), [dawne[0]]);
 });

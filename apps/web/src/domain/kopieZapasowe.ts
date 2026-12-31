@@ -152,7 +152,10 @@ function sprawdzDane(wartosc: unknown, wersjaKopii: 1 | 2 | 3 | 4 | 5) {
   }
   sprawdzRelacje(dane, wersjaKopii);
   if (wersjaKopii >= 4) sprawdzRelacjeRepozytoriow(dane);
-  sprawdzBrakSekretow(dane);
+  for (const nazwa of magazyny) for (const rekord of dane[nazwa]) {
+    // Komunikat wskazuje rekord, ale nie powtarza podejrzanej treści.
+    try { sprawdzBrakSekretow(rekord); } catch (blad) { throw new Error(`${(blad as Error).message} Miejsce: ${schematDanych[nazwa].etykieta}, rekord ${rekord.id}.`, { cause: blad }); }
+  }
 }
 function unikalne(wartosci: readonly string[]) {
   if (new Set(wartosci).size !== wartosci.length) throw new Error('Kopia zawiera powtórzone identyfikatory lub klucze unikalne.');

@@ -51,8 +51,10 @@ export function KopieZapasowe({ repozytorium, odswiez, hub, kopiaAutomatyczna }:
       ustawKomunikat('Plik kopii został przygotowany do pobrania. Zachowaj go w bezpiecznym miejscu.');
     });
   }
+  // Zgoda na zastąpienie bez kopii dotyczy jednej, właśnie sprawdzonej kopii.
+  function odrzucWybor() { ustawKopie(null); ustawPotwierdzenie(false); ustawBezKopii('niepotrzebne'); }
   async function wczytajAutomatyczna(nazwa: string) {
-    ustawKopie(null); ustawPotwierdzenie(false);
+    odrzucWybor();
     await wykonaj(async () => {
       if (!hub) throw new Error('Lokalny Hub jest niedostępny.');
       const wynik = await hub.odczytajKopie(nazwa);
@@ -62,7 +64,7 @@ export function KopieZapasowe({ repozytorium, odswiez, hub, kopiaAutomatyczna }:
   }
   async function sprawdz() {
     const wybrany = plik.current?.files?.[0];
-    ustawKopie(null); ustawPotwierdzenie(false);
+    odrzucWybor();
     await wykonaj(async () => {
       if (!wybrany) throw new Error('Wybierz plik kopii zapasowej.');
       const kopia = odczytajKopie(await wybrany.text());
@@ -73,15 +75,15 @@ export function KopieZapasowe({ repozytorium, odswiez, hub, kopiaAutomatyczna }:
     await wykonaj(async () => {
       if (!kopia) throw new Error('Najpierw sprawdź kopię.');
       // Zastąpienie usuwa obecne dane, więc najpierw zapisujemy je na dysku.
-      if (tryb === 'zastap' && hub && bezKopii !== 'zgoda' && (await repozytorium.pobierzProjekty()).length + (await repozytorium.pobierzWpisy()).length > 0) {
+      if (tryb === 'zastap' && hub && (await repozytorium.pobierzProjekty()).length + (await repozytorium.pobierzWpisy()).length > 0) {
         const wynik = await kopiaAutomatyczna.zapiszTeraz();
-        if (wynik.rodzaj === 'BLAD') {
+        if (wynik.rodzaj === 'BLAD' && bezKopii !== 'zgoda') {
           ustawBezKopii('zapytaj');
           throw new Error(`Nie zapisano kopii obecnych danych, więc nic nie zastąpiono. ${wynik.komunikat}`);
         }
       }
       await repozytorium.importujKopie(kopia, tryb, potwierdzono);
-      ustawKopie(null); ustawPotwierdzenie(false); ustawBezKopii('niepotrzebne');
+      odrzucWybor();
       ustawKomunikat('Odtworzono dane z kopii zapasowej.');
       odswiez();
     });
@@ -98,7 +100,7 @@ export function KopieZapasowe({ repozytorium, odswiez, hub, kopiaAutomatyczna }:
     <section aria-labelledby="import-kopii">
       <h2 id="import-kopii">Import danych</h2>
       <label>Plik kopii zapasowej <input ref={plik} type="file" accept=".json,application/json" disabled={zajety} onChange={() => {
-        ustawKopie(null); ustawPotwierdzenie(false); ustawBlad(''); ustawKomunikat(''); ustawKonflikty([]);
+        odrzucWybor(); ustawBlad(''); ustawKomunikat(''); ustawKonflikty([]);
       }} /></label>
       <button disabled={zajety} onClick={sprawdz}>Sprawdź kopię</button>
       {kopia && <>
@@ -108,7 +110,7 @@ export function KopieZapasowe({ repozytorium, odswiez, hub, kopiaAutomatyczna }:
           <li>Analiz łącznie: {kopia.data.analizyWpisow.length + kopia.data.analizyWplywu.length}</li>
         </ul>
         <label>Sposób odtworzenia <select disabled={zajety} value={tryb} onChange={(zdarzenie) => {
-          ustawTryb(zdarzenie.target.value as TrybImportu); ustawPotwierdzenie(false); ustawKonflikty([]);
+          ustawTryb(zdarzenie.target.value as TrybImportu); ustawPotwierdzenie(false); ustawBezKopii('niepotrzebne'); ustawKonflikty([]);
         }}>
           <option value="polacz">Połącz z obecnymi danymi</option>
           <option value="zastap">Zastąp obecne dane</option>

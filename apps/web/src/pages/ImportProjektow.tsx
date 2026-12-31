@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HubLokalny } from '../domain/hubLokalny';
 import { polaczenieZKandydata, przygotujKandydatow, type KandydatImportu, type ZnalezioneRepozytorium } from '../domain/importProjektow';
-import type { OperacjaRepozytorium } from '../domain/kontekstRepozytorium';
+import { sprawdzBrakSekretow, type OperacjaRepozytorium } from '../domain/kontekstRepozytorium';
 import type { DaneKopii } from '../domain/kopieZapasowe';
 import { statusyProjektu, type DaneProjektu } from '../domain/modele';
+import type { RepozytoriumProjektowe } from '../domain/repozytorium';
 import { formatujDate } from '../shared/formatujDate';
 import { EtykietaStatusu, NaglowekSekcji, PustyStan } from '../shared/Komponenty';
 
@@ -18,8 +19,8 @@ function zapamietaneKatalogi(): string {
 }
 const opisStanu = (repo: ZnalezioneRepozytorium) => repo.zmiany + repo.nieSledzone === 0 ? 'bez zmian lokalnych' : `zmienione pliki: ${repo.zmiany}, nieśledzone: ${repo.nieSledzone}`;
 
-export function ImportProjektow({ dane, hub, dodajProjekt, wykonajRepozytorium }: {
-  dane: DaneKopii; hub?: HubLokalny;
+export function ImportProjektow({ dane, repozytorium, hub, odswiez, dodajProjekt, wykonajRepozytorium }: {
+  dane: DaneKopii; repozytorium: RepozytoriumProjektowe; hub?: HubLokalny; odswiez: () => void;
   dodajProjekt: (dane: DaneProjektu) => Promise<string>;
   wykonajRepozytorium: (operacja: OperacjaRepozytorium) => Promise<void>;
 }) {
@@ -54,16 +55,24 @@ export function ImportProjektow({ dane, hub, dodajProjekt, wykonajRepozytorium }
     if (zajety || !zaznaczone.length || niepelne.length) return;
     ustawZajety(true); ustawBlad(''); ustawKomunikat('');
     let dodane = 0;
+    let pominiete = 0;
     try {
       for (const kandydat of zaznaczone) {
         const { nazwa, status, projektId } = wybor(kandydat);
+        // Inna karta mogła dodać to repozytorium po skanie, więc decyduje stan bazy, a nie ekranu.
+        const [projekty, { polaczeniaRepozytoriow }] = await Promise.all([repozytorium.pobierzProjekty(), repozytorium.pobierzRepozytoria()]);
+        if (przygotujKandydatow([kandydat.glowne, ...kandydat.inneKopie], { projekty, polaczeniaRepozytoriow })[0].istniejace) { pominiete += 1; continue; }
+        // Najpierw kontrola rekordu, żeby odrzucone repozytorium nie zostawiło pustego projektu.
+        try { sprawdzBrakSekretow([nazwa, polaczenieZKandydata(kandydat, projektId || 'nowy', 'nowe', new Date().toISOString())]); }
+        catch { throw new Error(`${kandydat.nazwa}: nazwa, adres lub ścieżka wygląda jak sekret, więc nic z tej pozycji nie zapisano.`); }
         const cel = projektId || await dodajProjekt({ nazwa, opis: '', status: status as Status, podsumowanieAktualnegoStanu: '', ostatnioPracowanoNad: '', nastepnyKrok: '' });
         // Gdy zapis repozytorium się nie uda, ponowna próba powiąże je z już dodanym projektem.
         zmien(kandydat, { projektId: cel });
         await wykonajRepozytorium({ rodzaj: 'zapisz', oczekiwanaWersja: null, rekord: polaczenieZKandydata(kandydat, cel, crypto.randomUUID(), new Date().toISOString()) });
         dodane += 1;
       }
-      ustawKomunikat(`Zaimportowano: ${dodane}. Repozytoria są powiązane z projektami.`);
+      ustawKomunikat(`Zaimportowano: ${dodane}. Repozytoria są powiązane z projektami.${pominiete ? ` Pominięto już dodane: ${pominiete}.` : ''}`);
+      if (pominiete) odswiez();
     } catch (blad) {
       ustawBlad(`Zaimportowano ${dodane} z ${zaznaczone.length}. ${blad instanceof Error ? blad.message : 'Nie udało się zapisać kolejnej pozycji.'}`);
     } finally { ustawZajety(false); }

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Aplikacja } from '../../app/Aplikacja';
 import type { HubLokalny } from '../../domain/hubLokalny';
-import type { ZnalezioneRepozytorium } from '../../domain/importProjektow';
+import { polaczenieZKandydata, przygotujKandydatow, type ZnalezioneRepozytorium } from '../../domain/importProjektow';
 import type { KopiaZapasowa } from '../../domain/kopieZapasowe';
 import { utworzProjekt } from '../../domain/operacje';
 import { utworzRepozytoriumIndexedDb } from '../../infrastructure/repozytoriumIndexedDb';
@@ -12,14 +12,14 @@ import { utworzRepozytoriumIndexedDb } from '../../infrastructure/repozytoriumIn
 const zapisano = '2026-12-31T10:00:00.000Z';
 function hubTestowy(repozytoria: ZnalezioneRepozytorium[] = []) {
   const kopie: { nazwa: string; kopia: KopiaZapasowa }[] = [];
-  const stan = { awaria: false };
+  const stan = { awaria: false, awariaListy: false };
   const hub: HubLokalny = {
     zapiszKopie: vi.fn(async (kopia) => {
       if (stan.awaria) return { status: 'BLAD' as const, komunikat: 'Lokalny Hub nie odpowiada.' };
       kopie.unshift({ nazwa: `k${kopie.length}`, kopia: structuredClone(kopia) });
       return { status: 'ZAPISANO' as const, kopia: { nazwa: kopie[0].nazwa, zapisano, rozmiar: 2048 }, katalog: 'C:\\kopie' };
     }),
-    listaKopii: async () => ({ status: 'ODCZYTANO', kopie: kopie.map(({ nazwa }) => ({ nazwa, zapisano, rozmiar: 2048 })), katalog: 'C:\\kopie' }),
+    listaKopii: async () => stan.awariaListy ? { status: 'BLAD', komunikat: 'Lokalny Hub nie odpowiada.' } : ({ status: 'ODCZYTANO', kopie: kopie.map(({ nazwa }) => ({ nazwa, zapisano, rozmiar: 2048 })), katalog: 'C:\\kopie' }),
     odczytajKopie: async (nazwa) => ({ status: 'ODCZYTANO', tresc: JSON.stringify(kopie.find((kopia) => kopia.nazwa === nazwa)!.kopia) }),
     skanuj: vi.fn(async () => ({ status: 'ODCZYTANO' as const, repozytoria, ostrzezenia: [] })),
   };
@@ -63,6 +63,31 @@ describe('Kopie automatyczne', () => {
     expect((await repozytorium.pobierzProjekty()).map((rekord) => rekord.nazwa)).toEqual(['Stary']);
     expect(kopie[0].kopia.data.projekty).toHaveLength(2);
   }, 15_000);
+
+  it('przy pustej bazie zgłasza niedostępną listę kopii, a po jej odczycie proponuje przywrócenie', async () => {
+    const osoba = uzytkownik.setup();
+    const zrodlo = utworzRepozytoriumIndexedDb(crypto.randomUUID());
+    await zrodlo.dodajProjekt(...projekt('Utracony', 'p1'));
+    const { hub, kopie, stan } = hubTestowy();
+    kopie.push({ nazwa: 'dawna', kopia: await zrodlo.eksportujKopie() });
+    stan.awariaListy = true;
+    render(<MemoryRouter initialEntries={['/dane']}><Aplikacja repozytorium={utworzRepozytoriumIndexedDb(crypto.randomUUID())} hub={hub} /></MemoryRouter>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('nie wiadomo, czy są na dysku');
+    stan.awariaListy = false;
+    await osoba.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(await screen.findByText(/Aplikacja nie ma danych, ale na dysku są kopie/, {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(hub.zapiszKopie).not.toHaveBeenCalled();
+  }, 15_000);
+
+  it('gdy treść wygląda jak sekret, pokazuje brak kopii i wskazuje rekord bez powtarzania treści', async () => {
+    const { hub } = hubTestowy();
+    const repozytorium = utworzRepozytoriumIndexedDb(crypto.randomUUID());
+    await repozytorium.dodajProjekt(...projekt('token: ustalic-format', 'p-podejrzany'));
+    render(<MemoryRouter initialEntries={['/dane']}><Aplikacja repozytorium={repozytorium} hub={hub} /></MemoryRouter>);
+    const komunikat = await screen.findByText(/Miejsce: .*rekord p-podejrzany/, {}, { timeout: 8000 });
+    expect(komunikat).not.toHaveTextContent('ustalic-format');
+    expect(screen.getByText('Brak aktualnej kopii')).toBeInTheDocument();
+  }, 15_000);
 });
 
 describe('Import projektów z dysku', () => {
@@ -94,5 +119,22 @@ describe('Import projektów z dysku', () => {
     await waitFor(() => expect(screen.getAllByText('Już w Centrum')).toHaveLength(2));
     const lista = screen.getByRole('region', { name: 'Podgląd importu' });
     expect(within(lista).getAllByRole('checkbox')).toHaveLength(1);
+  });
+
+  it('nie tworzy projektu dla repozytorium dodanego w innej karcie ani dla nazwy podobnej do sekretu', async () => {
+    const osoba = uzytkownik.setup();
+    const repozytorium = utworzRepozytoriumIndexedDb(crypto.randomUUID());
+    const { hub } = hubTestowy([repo('Ogarniacz'), repo('task-management-platform')]);
+    render(<MemoryRouter initialEntries={['/projekty/import']}><Aplikacja repozytorium={repozytorium} hub={hub} /></MemoryRouter>);
+    await osoba.click(await screen.findByRole('button', { name: 'Skanuj foldery' }));
+    await osoba.click(await screen.findByRole('button', { name: 'Zaznacz wszystkie nowe' }));
+    await osoba.selectOptions(screen.getByLabelText(/Status zaznaczonych/), 'ACTIVE');
+    // Druga karta kończy import tego samego repozytorium.
+    await repozytorium.dodajProjekt(...projekt('Ogarniacz', 'p1'));
+    const [kandydat] = przygotujKandydatow([repo('Ogarniacz')], { projekty: [], polaczeniaRepozytoriow: [] });
+    await repozytorium.wykonajOperacjeRepozytorium({ rodzaj: 'zapisz', oczekiwanaWersja: null, rekord: polaczenieZKandydata(kandydat, 'p1', 'r1', zapisano) });
+    await osoba.click(screen.getByRole('button', { name: 'Importuj zaznaczone (2)' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('task-management-platform: nazwa, adres lub ścieżka wygląda jak sekret');
+    expect((await repozytorium.pobierzProjekty()).map((rekord) => rekord.id)).toEqual(['p1']);
   });
 });

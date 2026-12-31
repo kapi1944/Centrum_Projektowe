@@ -19,6 +19,8 @@ export interface KandydatImportu {
 export function adresPrzegladarki(adres: string | null): string | null {
   if (!adres) return null;
   const ssh = /^(?:ssh:\/\/)?git@([^/:]+)[:/](?!\d+\/)(.+)$/.exec(adres);
+  // Host bez kropki to alias z konfiguracji SSH, a nie adres strony.
+  if (ssh && !ssh[1].includes('.')) return null;
   try {
     const url = new URL(ssh ? `https://${ssh[1]}/${ssh[2]}` : adres);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;

@@ -87,6 +87,7 @@ testuj('trasy kopii i skanu wymagają dozwolonego origin, a kopia trafia do wska
     for (const sciezka of ['/repozytoria/skan', '/kopie/zapisz', '/kopie/lista', '/kopie/odczyt']) {
       sprawdz.equal((await wyslij(sciezka, {})).status, 403);
       sprawdz.equal((await wyslij(sciezka, {}, 'https://obcy.example')).status, 403);
+      sprawdz.equal((await wyslij(sciezka, {}, 'http://localhost:5173')).status, 403);
     }
     const aplikacja = 'http://127.0.0.1:5173';
     const kopia = { format: 'centrum-projektowe', schemaVersion: 5, data: { projekty: [{ id: 'p', opis: 'x'.repeat(200_000) }], wpisy: [] } };

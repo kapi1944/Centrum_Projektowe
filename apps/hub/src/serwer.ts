@@ -15,7 +15,7 @@ const dozwoloneOrigin = ustalDozwoloneOrigin(process.env.CENTRUM_ORIGIN);
 
 interface Trasa {
   limitCiala: number;
-  /** Trasy z prywatnymi danymi lub zapisem odrzucają też żądania bez nagłówka Origin. */
+  /** Trasy z prywatnymi danymi lub zapisem odrzucają żądania bez nagłówka Origin i z localhost: to domyślny adres innych projektów Vite. */
   wymagaOrigin: boolean;
   wykonaj: (cialo: unknown) => Promise<unknown>;
 }
@@ -37,7 +37,7 @@ function wyslijJson(odpowiedz: ServerResponse, kod: number, dane: unknown, naglo
 
 function obsluzTrase(trasa: Trasa, zadanie: IncomingMessage, odpowiedz: ServerResponse) {
   const origin = zadanie.headers.origin;
-  if (origin === undefined ? trasa.wymagaOrigin : !dozwoloneOrigin.has(origin)) {
+  if (origin === undefined ? trasa.wymagaOrigin : !dozwoloneOrigin.has(origin) || (trasa.wymagaOrigin && !origin.startsWith('http://127.0.0.1:'))) {
     odpowiedz.writeHead(403);
     odpowiedz.end();
     return;

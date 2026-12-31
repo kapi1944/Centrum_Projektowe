@@ -49,7 +49,7 @@ export function GornyPasek({ tytul, menuOtwarte, przelaczMenu, przyciskMenu, kop
     <div className="sciezka-ekranu"><span>Przestrzeń robocza</span><span aria-hidden="true">/</span><strong>{tytul}</strong></div>
     {kopia?.rodzaj === 'BLAD'
       ? <Link to="/dane" title={kopia.komunikat}><EtykietaStatusu ton="ostrzezenie">Brak aktualnej kopii</EtykietaStatusu></Link>
-      : <EtykietaStatusu ton="sukces">{kopia?.rodzaj === 'ZAPISANA' ? 'Kopia aktualna' : 'Dane lokalne'}</EtykietaStatusu>}
+      : <EtykietaStatusu ton={kopia?.rodzaj === 'ZAPISYWANIE' ? 'neutralny' : 'sukces'}>{kopia?.rodzaj === 'ZAPISANA' ? 'Kopia aktualna' : kopia?.rodzaj === 'ZAPISYWANIE' ? 'Zapisywanie kopii…' : 'Dane lokalne'}</EtykietaStatusu>}
   </header>;
 }
 

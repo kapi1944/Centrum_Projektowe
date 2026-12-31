@@ -12,5 +12,7 @@ export interface HubLokalny {
 }
 export type StanKopii =
   | { rodzaj: 'OCZEKUJE' }
+  | { rodzaj: 'PUSTA' }
+  | { rodzaj: 'ZAPISYWANIE' }
   | { rodzaj: 'ZAPISANA'; zapisano: string; katalog: string }
   | { rodzaj: 'BLAD'; komunikat: string };

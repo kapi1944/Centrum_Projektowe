@@ -7,7 +7,11 @@ import type { ListaKopiiLokalnych, OpisKopiiLokalnej, WynikKopiiLokalnej } from 
 // Nazwa zawiera czas UTC i skrót danych; tylko pliki o tej nazwie Hub czyta i porządkuje.
 const wzorNazwy = /^centrum-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z-([a-f0-9]{16})\.json$/;
 const liczbaNajnowszych = 20;
+const oknoPelne = 48 * 60 * 60 * 1000;
+const limitOkna = 200;
 const liczbaDni = 30;
+const liczbaPrzedSpadkiem = 10;
+const progSpadku = 0.7;
 
 export function domyslnyKatalogKopii(): string {
   return process.env.CENTRUM_KATALOG_KOPII?.trim() || join(homedir(), 'CentrumProjektowe', 'kopie');
@@ -22,10 +26,17 @@ function rekord(wartosc: unknown): wartosc is Record<string, unknown> {
   return typeof wartosc === 'object' && wartosc !== null && !Array.isArray(wartosc);
 }
 
-// Zostają: najnowsze, ostatnia z każdego z ostatnich dni z kopiami, ostatnia z każdego miesiąca i wskazana największa.
-export function wybierzDoUsuniecia(nazwy: string[], najwieksza?: string): string[] {
-  const malejaco = nazwy.filter((nazwa) => wzorNazwy.test(nazwa)).sort().reverse();
-  const zostaja = new Set(malejaco.slice(0, liczbaNajnowszych));
+// Zostają: 20 najnowszych, wszystkie z 48 godzin przed najnowszą (do 200), ostatnia z każdego z 30 dni z kopiami, ostatnia z każdego
+// miesiąca oraz 10 ostatnich kopii sprzed nagłego zmniejszenia danych, czyli stan sprzed możliwej utraty.
+export function wybierzDoUsuniecia(pliki: Pick<OpisKopiiLokalnej, 'nazwa' | 'rozmiar'>[]): string[] {
+  const kopie = pliki.filter(({ nazwa }) => wzorNazwy.test(nazwa)).sort((lewa, prawa) => lewa.nazwa < prawa.nazwa ? 1 : -1);
+  const malejaco = kopie.map(({ nazwa }) => nazwa);
+  const poczatekOkna = malejaco.length ? Date.parse(czasZNazwy(malejaco[0])) - oknoPelne : 0;
+  const zostaja = new Set([
+    ...malejaco.slice(0, liczbaNajnowszych),
+    ...malejaco.slice(0, limitOkna).filter((nazwa) => Date.parse(czasZNazwy(nazwa)) >= poczatekOkna),
+    ...kopie.filter((kopia, i) => i > 0 && kopie[i - 1].rozmiar < kopia.rozmiar * progSpadku).slice(0, liczbaPrzedSpadkiem).map(({ nazwa }) => nazwa),
+  ]);
   const dni = new Set<string>();
   const miesiace = new Set<string>();
   for (const nazwa of malejaco) {
@@ -34,7 +45,7 @@ export function wybierzDoUsuniecia(nazwy: string[], najwieksza?: string): string
     if (!dni.has(dzien) && dni.size < liczbaDni) { dni.add(dzien); zostaja.add(nazwa); }
     if (!miesiace.has(miesiac)) { miesiace.add(miesiac); zostaja.add(nazwa); }
   }
-  return malejaco.filter((nazwa) => !zostaja.has(nazwa) && nazwa !== najwieksza);
+  return malejaco.filter((nazwa) => !zostaja.has(nazwa));
 }
 
 async function nazwyKopii(katalog: string): Promise<string[]> {
@@ -62,6 +73,24 @@ async function zapiszPlik(katalog: string, nazwa: string, tresc: string): Promis
   }
 }
 
+const policzSkrot = (kopia: Record<string, unknown>) => createHash('sha256').update(JSON.stringify([kopia.schemaVersion, kopia.data])).digest('hex').slice(0, 16);
+
+// Nazwa nie dowodzi treści: plik mógł zostać ucięty lub zmieniony poza aplikacją.
+async function zawieraDane(katalog: string, nazwa: string, skrot: string): Promise<boolean> {
+  try {
+    const kopia: unknown = JSON.parse(await readFile(join(katalog, nazwa), 'utf8'));
+    return rekord(kopia) && policzSkrot(kopia) === skrot;
+  } catch { return false; }
+}
+
+// Błąd porządkowania nie unieważnia zapisanej kopii; następny zapis ponowi próbę.
+async function uporzadkuj(katalog: string): Promise<void> {
+  try {
+    const wszystkie = await Promise.all((await nazwyKopii(katalog)).map((plik) => opis(katalog, plik)));
+    for (const zbedna of wybierzDoUsuniecia(wszystkie)) await rm(join(katalog, zbedna), { force: true });
+  } catch { /* np. plik otwarty w innym programie */ }
+}
+
 let kolejka: Promise<unknown> = Promise.resolve();
 
 /** Zapisuje kopię, jeśli dane różnią się od najnowszej. Pełną walidację rekordów wykonuje aplikacja przy eksporcie i imporcie. */
@@ -74,16 +103,14 @@ export function zapiszKopie(wejscie: unknown, katalog = domyslnyKatalogKopii(), 
     if (!Object.values(kopia.data).some((magazyn) => Array.isArray(magazyn) && magazyn.length > 0)) return { status: 'BLAD', komunikat: 'Brak danych do skopiowania.' };
     try {
       await mkdir(katalog, { recursive: true });
-      const skrot = createHash('sha256').update(JSON.stringify([kopia.schemaVersion, kopia.data])).digest('hex').slice(0, 16);
+      const skrot = policzSkrot(kopia);
       const [najnowsza] = await nazwyKopii(katalog);
-      if (najnowsza && wzorNazwy.exec(najnowsza)![6] === skrot) return { status: 'BEZ_ZMIAN', kopia: await opis(katalog, najnowsza), katalog };
+      if (najnowsza && wzorNazwy.exec(najnowsza)![6] === skrot && await zawieraDane(katalog, najnowsza, skrot)) return { status: 'BEZ_ZMIAN', kopia: await opis(katalog, najnowsza), katalog };
       const nazwa = `centrum-${zegar().toISOString().replace(/[:.]/g, '-')}-${skrot}.json`;
       await zapiszPlik(katalog, nazwa, JSON.stringify(kopia, null, 2));
-      // Największa kopia zostaje, żeby seria zapisów prawie pustej bazy nie usunęła pełnych danych z tego samego dnia.
-      const wszystkie = await Promise.all((await nazwyKopii(katalog)).map((plik) => opis(katalog, plik)));
-      const najwieksza = wszystkie.reduce((lewa, prawa) => prawa.rozmiar > lewa.rozmiar ? prawa : lewa).nazwa;
-      for (const zbedna of wybierzDoUsuniecia(wszystkie.map((plik) => plik.nazwa), najwieksza)) await rm(join(katalog, zbedna), { force: true });
-      return { status: 'ZAPISANO', kopia: await opis(katalog, nazwa), katalog };
+      const zapisana = await opis(katalog, nazwa);
+      await uporzadkuj(katalog);
+      return { status: 'ZAPISANO', kopia: zapisana, katalog };
     } catch {
       return { status: 'BLAD', komunikat: `Nie udało się zapisać kopii w folderze ${katalog}. Sprawdź wolne miejsce i uprawnienia.` };
     }

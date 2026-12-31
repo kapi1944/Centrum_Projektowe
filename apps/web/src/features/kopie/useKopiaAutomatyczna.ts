@@ -5,6 +5,7 @@ import type { RepozytoriumProjektowe } from '../../domain/repozytorium';
 
 const opoznienieZapisu = 3000;
 const ponowPoBledzie = 60_000;
+const zapisywanie: StanKopii = { rodzaj: 'ZAPISYWANIE' };
 
 export interface KopiaAutomatyczna { stan: StanKopii; zapiszTeraz: () => Promise<StanKopii> }
 
@@ -16,6 +17,7 @@ export function useKopiaAutomatyczna(repozytorium: RepozytoriumProjektowe, hub: 
   // Sam obiekt danych powstaje przy każdym renderze; zmianę zapisu widać po zmianie którejś z list.
   const poprzednie = useRef<DaneKopii | null>(null);
   const [rewizja, ustawRewizje] = useState(0);
+  const [sprawdzonaRewizja, ustawSprawdzonaRewizje] = useState(-1);
   useEffect(() => {
     const byly = poprzednie.current;
     if (byly && (Object.keys(dane) as (keyof DaneKopii)[]).every((pole) => byly[pole] === dane[pole])) return;
@@ -31,28 +33,30 @@ export function useKopiaAutomatyczna(repozytorium: RepozytoriumProjektowe, hub: 
       try {
         const kopia = await repozytorium.eksportujKopie();
         // Pusta baza nie ma czego chronić, a jej kopia mogłaby wyglądać jak aktualne dane.
-        if (Object.values(kopia.data).every((magazyn) => magazyn.length === 0)) nowy = { rodzaj: 'OCZEKUJE' };
+        if (Object.values(kopia.data).every((magazyn) => magazyn.length === 0)) nowy = { rodzaj: 'PUSTA' };
         else {
           const wynik = await hub.zapiszKopie(kopia);
           nowy = wynik.status === 'BLAD' ? { rodzaj: 'BLAD', komunikat: wynik.komunikat } : { rodzaj: 'ZAPISANA', zapisano: wynik.kopia.zapisano, katalog: wynik.katalog };
         }
       } catch (blad) { nowy = { rodzaj: 'BLAD', komunikat: blad instanceof Error ? blad.message : 'Nie udało się przygotować kopii.' }; }
     }
-    if (biezacy === numer.current) ustawStan(nowy);
+    if (biezacy === numer.current) { ustawStan(nowy); ustawSprawdzonaRewizje(rewizja); }
     return nowy;
-  }, [hub, repozytorium]);
+  }, [hub, repozytorium, rewizja]);
 
   useEffect(() => {
     if (!hub || !gotowe) return;
-    let ponowienie: ReturnType<typeof setTimeout> | undefined;
-    let aktywny = true;
-    const zegar = setTimeout(() => {
-      void zapiszTeraz().then((wynik) => {
-        if (aktywny && wynik.rodzaj === 'BLAD') ponowienie = setTimeout(() => ustawProbe((obecna) => obecna + 1), ponowPoBledzie);
-      });
-    }, opoznienieZapisu);
-    return () => { aktywny = false; clearTimeout(zegar); clearTimeout(ponowienie); };
-  }, [hub, gotowe, rewizja, proba, zapiszTeraz]);
+    const zegar = setTimeout(() => void zapiszTeraz(), opoznienieZapisu);
+    return () => clearTimeout(zegar);
+  }, [hub, gotowe, proba, zapiszTeraz]);
 
-  return { stan, zapiszTeraz };
+  useEffect(() => {
+    if (!hub || stan.rodzaj !== 'BLAD') return;
+    const ponowienie = setTimeout(() => ustawProbe((obecna) => obecna + 1), ponowPoBledzie);
+    return () => clearTimeout(ponowienie);
+  }, [hub, stan]);
+
+  // Od zmiany danych do zapisu poprzednia kopia nie jest już aktualna. Błąd zostaje widoczny do udanej próby.
+  const nieaktualny = Boolean(hub) && gotowe && stan.rodzaj !== 'BLAD' && sprawdzonaRewizja !== rewizja;
+  return { stan: nieaktualny ? zapisywanie : stan, zapiszTeraz };
 }

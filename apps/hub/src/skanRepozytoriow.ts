@@ -1,4 +1,4 @@
-import { lstat, readdir, readFile } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import type { WynikSkanu, ZnalezioneRepozytorium } from '@centrum-projektowe/contracts';
 import { odczytajLokalneRepozytorium, uruchomGit } from './lokalneRepozytorium.ts';
@@ -16,6 +16,10 @@ const manifesty: [RegExp, string][] = [
 ];
 const zaleznosciNode: Record<string, string> = { react: 'React', next: 'Next.js', vue: 'Vue', svelte: 'Svelte', electron: 'Electron', vite: 'Vite', express: 'Express', '@tauri-apps/api': 'Tauri' };
 const dokumenty = /^(readme|agents|claude|roadmap|changelog|contributing|architecture|todo)[^/]*\.(md|txt|rst)$/i;
+
+// Windows nie rozróżnia wielkości liter w ścieżkach.
+const kluczSciezki = (sciezka: string) => process.platform === 'win32' ? resolve(sciezka).toLowerCase() : resolve(sciezka);
+interface Znalezione { sciezka: string; rodzaj: ZnalezioneRepozytorium['rodzaj'] }
 
 async function sprobuj(sciezka: string, argumenty: string[]): Promise<string | null> {
   try { return (await uruchomGit(sciezka, argumenty)).trim() || null; } catch { return null; }
@@ -46,6 +50,8 @@ async function technologieNode(sciezka: string, pliki: string[]): Promise<string
 async function opiszRepozytorium(sciezka: string, rodzaj: ZnalezioneRepozytorium['rodzaj']): Promise<ZnalezioneRepozytorium | string> {
   const stan = await odczytajLokalneRepozytorium(sciezka);
   if (stan.status === 'BLAD') return `${sciezka}: ${stan.komunikat}`;
+  // Przy uszkodzonym .git program git odpowiada stanem repozytorium nadrzędnego.
+  if (kluczSciezki(await realpath(stan.sciezka)) !== kluczSciezki(await realpath(sciezka))) return `${sciezka}: folder .git jest uszkodzony.`;
   const [galaz, ostatniCommit, sledzone] = await Promise.all([
     glownaGalaz(sciezka), sprobuj(sciezka, ['log', '-1', '--format=%cI']),
     sprobuj(sciezka, ['-c', 'core.quotePath=false', 'ls-files']),
@@ -63,13 +69,13 @@ async function opiszRepozytorium(sciezka: string, rodzaj: ZnalezioneRepozytorium
   };
 }
 
-async function szukaj(katalog: string, glebokosc: number, znalezione: Map<string, ZnalezioneRepozytorium['rodzaj']>): Promise<void> {
+async function szukaj(katalog: string, glebokosc: number, znalezione: Map<string, Znalezione>): Promise<void> {
   if (znalezione.size >= limitRepozytoriow) return;
   const wpisy = await readdir(katalog, { withFileTypes: true });
   const git = wpisy.find((wpis) => wpis.name === '.git');
   if (git) {
     // W dodatkowym worktree .git jest plikiem wskazującym repozytorium główne.
-    znalezione.set(katalog, git.isDirectory() ? 'REPOZYTORIUM' : 'WORKTREE');
+    znalezione.set(kluczSciezki(katalog), { sciezka: katalog, rodzaj: git.isDirectory() ? 'REPOZYTORIUM' : 'WORKTREE' });
     return;
   }
   if (glebokosc >= limitGlebokosci) return;
@@ -87,16 +93,16 @@ export async function skanujKatalogi(wejscie: unknown): Promise<WynikSkanu | { s
     || !katalogi.every((k): k is string => typeof k === 'string' && k.length <= 1000 && !k.includes('\0') && isAbsolute(k.trim()))) {
     return { status: 'BLAD', komunikat: `Podaj od 1 do ${limitKatalogow} bezwzględnych ścieżek katalogów.` };
   }
-  const znalezione = new Map<string, ZnalezioneRepozytorium['rodzaj']>();
+  const znalezione = new Map<string, Znalezione>();
   const ostrzezenia: string[] = [];
   for (const katalog of new Set(katalogi.map((k) => resolve(k.trim())))) {
     try { await szukaj(katalog, 0, znalezione); } catch { ostrzezenia.push(`${katalog}: folder nie istnieje albo brak dostępu.`); }
   }
   if (znalezione.size >= limitRepozytoriow) ostrzezenia.push(`Skan zatrzymano na ${limitRepozytoriow} repozytoriach. Podaj węższy katalog.`);
   const repozytoria: ZnalezioneRepozytorium[] = [];
-  const lista = [...znalezione];
+  const lista = [...znalezione.values()];
   for (let i = 0; i < lista.length; i += 4) {
-    for (const wynik of await Promise.all(lista.slice(i, i + 4).map(([sciezka, rodzaj]) => opiszRepozytorium(sciezka, rodzaj)))) {
+    for (const wynik of await Promise.all(lista.slice(i, i + 4).map(({ sciezka, rodzaj }) => opiszRepozytorium(sciezka, rodzaj)))) {
       if (typeof wynik === 'string') ostrzezenia.push(wynik); else repozytoria.push(wynik);
     }
   }
