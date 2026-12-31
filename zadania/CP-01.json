@@ -30,7 +30,12 @@
     "apps/web/src/pages/RepozytoriaKontekst.test.tsx",
     "apps/web/src/pages/Projekty.test.tsx",
     "apps/web/src/pages/Start.tsx",
-    "apps/web/src/shared/tonStatusu.ts"
+    "apps/web/src/shared/tonStatusu.ts",
+    "apps/web/src/shared/style.css",
+    "apps/web/src/application/synchronizujRepozytorium.ts",
+    "apps/web/src/infrastructure/githubApi.test.ts",
+    "docs/v2/CONTEXT_PACK_EXAMPLE.json",
+    "apps/web/vite.config.ts"
   ],
   "zaleznosci": [
     "CP-00.3"

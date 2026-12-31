@@ -5,6 +5,7 @@ import { expect, it } from 'vitest';
 import { Aplikacja } from '../app/Aplikacja';
 import { utworzProjekt } from '../domain/operacje';
 import { utworzRepozytoriumIndexedDb } from '../infrastructure/repozytoriumIndexedDb';
+import style from '../shared/style.css?raw';
 
 const czas = '2026-12-31T10:00:00.000Z';
 const kontekst = (idZdarzenia: string) => ({ czas, idZdarzenia, zrodlo: { typ: 'USER' as const, nazwa: 'Użytkownik' } });
@@ -31,4 +32,8 @@ it('pokazuje zablokowany projekt w jednym kolorze na każdym ekranie', async () 
     for (const etykieta of etykiety) expect(etykieta).toHaveClass('status-blad');
     widok.unmount();
   }
+  // Pasek i monogram kafelka na Starcie biorą kolor z tej zmiennej; „Wstrzymany” ma inny.
+  const kolor = (klasa: string) => new RegExp(`\\.${klasa} \\{ --kolor-projektu: (#[0-9a-f]{6})`).exec(style)?.[1];
+  expect(kolor('projekt-blocked')).toBe('#f4989f');
+  expect(kolor('projekt-paused')).not.toBe(kolor('projekt-blocked'));
 });

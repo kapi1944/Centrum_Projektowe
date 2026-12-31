@@ -52,6 +52,16 @@ describe('Publiczny adapter GitHub', () => {
     await expect(utworzCzytnikGitHub(klientHttp).odczytaj(repo)).rejects.toMatchObject({ status: status === 404 ? 'NIEZNALEZIONE' : status === 401 || status === 403 ? 'BRAK_DOSTEPU' : status === 429 ? 'LIMIT' : 'BLAD' });
     expect(klientHttp).toHaveBeenCalledTimes(1);
   });
+  it('nie zapisuje anulowanego odczytu jako błędu', async () => {
+    const { klientHttp, stan } = serwer(); stan.status = 500;
+    const kontroler = new AbortController(); const zapisz = vi.fn(async () => undefined);
+    const synchronizuj = utworzSynchronizacjeRepozytorium(utworzCzytnikGitHub(klientHttp));
+    await synchronizuj(repo, pusteDaneKopii(), zapisz);
+    expect(zapisz).toHaveBeenCalledTimes(1);
+    kontroler.abort();
+    await synchronizuj(repo, pusteDaneKopii(), zapisz, kontroler.signal);
+    expect(zapisz).toHaveBeenCalledTimes(1);
+  });
   it('nie rozstrzyga czy 404 oznacza prywatne czy nieistniejące repozytorium', async () => {
     const { klientHttp, stan } = serwer(); stan.status = 404;
     await expect(utworzCzytnikGitHub(klientHttp).odczytaj(repo)).rejects.toThrow('prywatne');
