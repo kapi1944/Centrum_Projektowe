@@ -3,11 +3,15 @@
 Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu` albo koordynator etapu. Historię ma Git, a stan zadań `npm run zadania -- przeglad`.
 
 ## Data i SHA
-2026-12-31. Centrum: `main` po scaleniu CP-00.1, CP-00.2 i CP-00.3 (`c5eca58`). [Osobisty_Copilot](https://github.com/kapi1944/Osobisty_Copilot): bez zmian od `9d24387`.
+2026-12-31. Centrum: `main` po scaleniu CP-01 i CP-06 (PR 15 i 16). [Osobisty_Copilot](https://github.com/kapi1944/Osobisty_Copilot): bez zmian od `9d24387`.
 
 ## Gdzie jesteśmy
 - CP-00 (stan operacyjny) wykonany: zasady agentów i rejestr zadań, odporny launcher, automatyczne kopie, import projektów ze skanu dysku.
-- Audyt wszystkich funkcji i plan CP-01–CP-12: [CP-00_AUDYT_I_PLAN](../automatyzacja/CP-00_AUDYT_I_PLAN.md). Kolejne etapy nie są jeszcze zlecone.
+- Audyt wszystkich funkcji i plan CP-01–CP-12: [CP-00_AUDYT_I_PLAN](../automatyzacja/CP-00_AUDYT_I_PLAN.md).
+- CP-01 wykonany: usterki z audytu, przywracanie projektu z archiwum, `npm audit` bez zgłoszeń.
+- CP-01.1 (R3, węższy wzorzec `sk-` w filtrze sekretów) gotowy na gałęzi `claude/CP-01.1-wzorzec-sk`; czeka na recenzję Codexa. Do scalenia nazwy typu `task-management-platform` nadal są uznawane za możliwy sekret.
+- CP-06 wykonany: ekran „Zadania agentów” (`/agenci`). Nie czyta repozytoriów z `alternates`, dowiązaniami w `.git` lub formatem `reftable`; nie rozpoznaje mapowanego dysku sieciowego.
+- Reguła „Ochrona main” włączona: wymagany PR i zielone `quality`.
 - Copilot: plan 00–03 wykonany; czeka na próbę na prawdziwych produktach. Własne 22 kryteria są tylko lokalnie w `dane/kryteria.local.json`.
 
 ## Zweryfikowane (z dowodem)
@@ -26,7 +30,9 @@ Odbiór operacyjny CP-00.5. Scenariusze 2–8 sprawdzono w przeglądarce na osob
 
 Baza użytkownika na porcie 5173 jest jeszcze pusta, więc pierwsza prawdziwa kopia powstanie po dodaniu projektu.
 
-Testy automatyczne: Hub 26, web 360, lint, typy i build.
+CP-01 i CP-06 sprawdzono w przeglądarce na osobnej bazie (port 5183): archiwizacja i przywrócenie, kolor „Zablokowany”, ekran zadań z prawdziwego rejestru.
+
+Testy automatyczne: Hub 43, web 376, lint, typy i build.
 
 ## Niezweryfikowane
 - Start po rzeczywistym restarcie komputera (sprawdzony tylko start od zera).
@@ -37,13 +43,13 @@ Testy automatyczne: Hub 26, web 360, lint, typy i build.
 - 2026-12-28: stała zgoda na PR i scalanie po zielonych kontrolach. 2026-12-31: rozszerzona o sprzątanie; R3, migracje i usuwanie danych nadal wymagają osobnej zgody.
 - 2026-12-29: model oceny Copilota i reguły bramek P5 przyjęte. Nie obejmuje to zapisu danych ani ekranu bramek.
 - 2026-12-31: zasady współpracy agentów 1–6 z rozszerzeniami przyjęte; cel: stan operacyjny, potem docelowo funkcjonalny.
+- 2026-12-31, decyzje 1A–5A: reguła `main` bez dodatkowej akceptacji; plany w rozszerzonej IndexedDB (v9, stare dane zostają); zawężony wzorzec `sk-`; prywatny GitHub przez zalogowane `gh`, bez tokenu w aplikacji; center.komodrop.pl po CP-05. Zlecone były tylko CP-01 i CP-06.
 
 ## Otwarte decyzje
-- Reguła `main` na GitHubie (propozycja w [WSPOLPRACA_AGENTOW](WSPOLPRACA_AGENTOW.md)).
-- Migracja IndexedDB v9 dla planów, zgód i przebiegów (CP-03).
-- Czy kopia lokalna może zawierać tekst wyglądający jak sekret. Dziś taki rekord wstrzymuje kopie do czasu jego zmiany.
-- Logowanie do GitHuba w Hubie (CP-07) i hosting center.komodrop.pl (CP-11).
+- Zlecenie kolejnych etapów. CP-03 i CP-07 mają ryzyko R3.
+- Dawny tekst typu „hasło: …” nadal wstrzymuje kopie do czasu jego zmiany; decyzja 3A objęła tylko wzorzec `sk-`.
+- Hosting center.komodrop.pl (CP-11), po CP-05.
 - Stare scalone gałęzie usuwa użytkownik; strażnik blokuje agenta.
 
 ## Następny krok (propozycja)
-CP-01 (usterki), CP-06 (widok zadań agentów) i projekt ekranu CP-02; CP-03 po zgodzie na migrację.
+Recenzja i scalenie CP-01.1. Potem projekt ekranu CP-02 do akceptacji, równolegle CP-10 (mapa commitów); potem CP-03.
