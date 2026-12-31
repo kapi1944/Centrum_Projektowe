@@ -1,0 +1,79 @@
+{
+  "wersja": 1,
+  "id": "CP-00.1",
+  "tytul": "Zasady współpracy, rejestr zadań i porządek w repozytorium",
+  "status": "ZAKONCZONE",
+  "ryzyko": "R2",
+  "wykonawca": {
+    "agent": "claude-code",
+    "rola": "koordynator"
+  },
+  "galaz": "claude/CP-00.1-zasady-i-rejestr",
+  "zakres": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "package.json",
+    ".github/workflows/quality.yml",
+    ".claude/launch.json",
+    "skrypty/**"
+  ],
+  "zaleznosci": [],
+  "warunkiRozpoczecia": [],
+  "warunkiZakonczenia": [
+    "Wszystkie kryteria PASS i zaakceptowana recenzja innego agenta"
+  ],
+  "kryteriaOdbioru": [
+    {
+      "opis": "Commit d77bd80 z docs/odbior-p5 jest częścią tej gałęzi",
+      "wynik": "PASS",
+      "dowod": "Commit d77bd80 w historii gałęzi"
+    },
+    {
+      "opis": "Serwer deweloperski ma własny port 5183, aplikacja użytkownika 5173",
+      "wynik": "PASS",
+      "dowod": "Zmienione .claude/launch.json; próba serwera na 5183"
+    },
+    {
+      "opis": "Walidator odrzuca kolizje, złe pliki i zmiany poza rezerwacją",
+      "wynik": "PASS",
+      "dowod": "Testy skrypty/zadania.test.mjs i próby recenzenta na klonie"
+    },
+    {
+      "opis": "Kontrola działa w quality na PR",
+      "wynik": "PASS",
+      "dowod": "https://github.com/kapi1944/Centrum_Projektowe/actions/runs/52987178329: odrzucone otwarte zadanie, pozostałe kroki zielone"
+    }
+  ],
+  "testy": [
+    {
+      "opis": "Testy rejestru i strażnika poleceń",
+      "wynik": "PASS"
+    },
+    {
+      "opis": "lint, typy, testy, build",
+      "wynik": "PASS",
+      "dowod": "GitHub Actions 52987178329"
+    }
+  ],
+  "recenzja": {
+    "recenzent": "claude-subagent",
+    "wynik": "ZAAKCEPTOWANA",
+    "dowod": "Commit 1122082. Pierwsza recenzja: codex (9 uwag, poprawione); druga recenzja Codexa przerwana limitem konta, zastąpiona osobnym agentem tylko do odczytu"
+  },
+  "zgodaUzytkownika": null,
+  "blokady": [],
+  "decyzje": [],
+  "nastepneKroki": [],
+  "commity": [],
+  "pr": 11,
+  "historia": [
+    {
+      "czas": "2026-12-31T14:41:06.629Z",
+      "zdarzenie": "Zadanie utworzone na podstawie zlecenia CP-00 użytkownika z 2026-12-31"
+    },
+    {
+      "czas": "2026-12-31T15:08:21Z",
+      "zdarzenie": "Recenzja zaakceptowana, zadanie gotowe do scalenia"
+    }
+  ]
+}
