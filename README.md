@@ -18,9 +18,15 @@ Zachowaj dotychczasowy protokół, host i port aplikacji. Inny origin oznacza os
 Bez konsoli i bez instalatorów: dwuklik w `uruchom\Centrum.vbs` (lub w skrót z Pulpitu) uruchamia aplikację pod adresem `http://127.0.0.1:5173` (ten sam origin, w którym są dane IndexedDB), więc dane zostają. Przy każdym starcie launcher sprawdza, czy kod jest nowszy od zbudowanej wersji, i sam buduje ją ponownie. Pierwszy start wykonuje `npm ci`. Błędy pokazuje okienko, a szczegóły trafiają do `uruchom\centrum.log`.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1             # skrót na Pulpicie
+powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1             # skrót na Pulpicie i zatrzymywanie w menu Start
 powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1 -Autostart  # + serwer startuje po zalogowaniu
 ```
+
+- **Zatrzymanie:** `uruchom\Zatrzymaj.vbs` lub „Zatrzymaj Centrum Projektowe” w menu Start. Kończy tylko serwer aplikacji i Hub uruchomione z tego katalogu; dane w przeglądarce zostają. Zamknięcie okna aplikacji nie zatrzymuje serwerów.
+- **Ponowne kliknięcie** otwiera okno działającej aplikacji bez dodatkowych procesów. Hub starszy niż jego źródła jest przy tym uruchamiany ponownie.
+- **Zajęty port 5173:** launcher podaje nazwę i PID obcego programu, nie zamyka go i nie zmienia portu, bo inny port oznacza inną, pustą bazę. Zajęty port Huba (3001) nie blokuje aplikacji; informacja trafia do dziennika.
+- **Dziennik** `uruchom\centrum.log` zapisuje gałąź i commit oraz ostrzega, gdy nie jest to `main`. Po przekroczeniu 1 MB przechodzi do `centrum.log.1`.
+- **Testy launchera:** `-TylkoSerwer -Cicho -Port 5273 -PortHuba 3101` (bez okien, na osobnych portach), a dla skrótów `-KatalogDocelowy <folder>`.
 
 ## Bieżący zakres
 
