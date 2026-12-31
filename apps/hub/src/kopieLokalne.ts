@@ -9,6 +9,7 @@ const wzorNazwy = /^centrum-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z
 const liczbaNajnowszych = 20;
 const oknoPelne = 48 * 60 * 60 * 1000;
 const limitOkna = 200;
+const limitRozmiaruOkna = 500 * 1024 * 1024;
 const liczbaDni = 30;
 const liczbaPrzedSpadkiem = 10;
 const progSpadku = 0.7;
@@ -26,15 +27,16 @@ function rekord(wartosc: unknown): wartosc is Record<string, unknown> {
   return typeof wartosc === 'object' && wartosc !== null && !Array.isArray(wartosc);
 }
 
-// Zostają: 20 najnowszych, wszystkie z 48 godzin przed najnowszą (do 200), ostatnia z każdego z 30 dni z kopiami, ostatnia z każdego
+// Zostają: 20 najnowszych, wszystkie z ostatnich 48 godzin (do 200 i do 500 MB), ostatnia z każdego z 30 dni z kopiami, ostatnia z każdego
 // miesiąca oraz 10 ostatnich kopii sprzed nagłego zmniejszenia danych, czyli stan sprzed możliwej utraty.
-export function wybierzDoUsuniecia(pliki: Pick<OpisKopiiLokalnej, 'nazwa' | 'rozmiar'>[]): string[] {
+export function wybierzDoUsuniecia(pliki: Pick<OpisKopiiLokalnej, 'nazwa' | 'rozmiar'>[], teraz: Date): string[] {
   const kopie = pliki.filter(({ nazwa }) => wzorNazwy.test(nazwa)).sort((lewa, prawa) => lewa.nazwa < prawa.nazwa ? 1 : -1);
   const malejaco = kopie.map(({ nazwa }) => nazwa);
-  const poczatekOkna = malejaco.length ? Date.parse(czasZNazwy(malejaco[0])) - oknoPelne : 0;
+  const poczatekOkna = teraz.getTime() - oknoPelne;
+  let rozmiarOkna = 0;
   const zostaja = new Set([
     ...malejaco.slice(0, liczbaNajnowszych),
-    ...malejaco.slice(0, limitOkna).filter((nazwa) => Date.parse(czasZNazwy(nazwa)) >= poczatekOkna),
+    ...kopie.slice(0, limitOkna).filter(({ nazwa, rozmiar }) => Date.parse(czasZNazwy(nazwa)) >= poczatekOkna && (rozmiarOkna += rozmiar) <= limitRozmiaruOkna).map(({ nazwa }) => nazwa),
     ...kopie.filter((kopia, i) => i > 0 && kopie[i - 1].rozmiar < kopia.rozmiar * progSpadku).slice(0, liczbaPrzedSpadkiem).map(({ nazwa }) => nazwa),
   ]);
   const dni = new Set<string>();
@@ -84,10 +86,10 @@ async function zawieraDane(katalog: string, nazwa: string, skrot: string): Promi
 }
 
 // Błąd porządkowania nie unieważnia zapisanej kopii; następny zapis ponowi próbę.
-async function uporzadkuj(katalog: string): Promise<void> {
+async function uporzadkuj(katalog: string, teraz: Date): Promise<void> {
   try {
     const wszystkie = await Promise.all((await nazwyKopii(katalog)).map((plik) => opis(katalog, plik)));
-    for (const zbedna of wybierzDoUsuniecia(wszystkie)) await rm(join(katalog, zbedna), { force: true });
+    for (const zbedna of wybierzDoUsuniecia(wszystkie, teraz)) await rm(join(katalog, zbedna), { force: true });
   } catch { /* np. plik otwarty w innym programie */ }
 }
 
@@ -106,10 +108,11 @@ export function zapiszKopie(wejscie: unknown, katalog = domyslnyKatalogKopii(), 
       const skrot = policzSkrot(kopia);
       const [najnowsza] = await nazwyKopii(katalog);
       if (najnowsza && wzorNazwy.exec(najnowsza)![6] === skrot && await zawieraDane(katalog, najnowsza, skrot)) return { status: 'BEZ_ZMIAN', kopia: await opis(katalog, najnowsza), katalog };
-      const nazwa = `centrum-${zegar().toISOString().replace(/[:.]/g, '-')}-${skrot}.json`;
+      const teraz = zegar();
+      const nazwa = `centrum-${teraz.toISOString().replace(/[:.]/g, '-')}-${skrot}.json`;
       await zapiszPlik(katalog, nazwa, JSON.stringify(kopia, null, 2));
       const zapisana = await opis(katalog, nazwa);
-      await uporzadkuj(katalog);
+      await uporzadkuj(katalog, teraz);
       return { status: 'ZAPISANO', kopia: zapisana, katalog };
     } catch {
       return { status: 'BLAD', komunikat: `Nie udało się zapisać kopii w folderze ${katalog}. Sprawdź wolne miejsce i uprawnienia.` };

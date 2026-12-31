@@ -3,7 +3,7 @@ import type { DaneKopii } from '../../domain/kopieZapasowe';
 import { pustaRealizacja, type OperacjaRealizacji } from '../../domain/realizacja';
 import { useEffect, useState } from 'react';
 import { utworzProjektorStanu } from '../../domain/stanProjektu';
-import { pusteRepozytoria, type OperacjaRepozytorium } from '../../domain/kontekstRepozytorium';
+import { pusteRepozytoria, sprawdzPrzedZapisem, type OperacjaRepozytorium } from '../../domain/kontekstRepozytorium';
 import type { DaneProjektu, KontekstZapisu, Projekt, Wpis, ZdarzenieAktywnosci, ZmianaProjektu } from '../../domain/modele';
 import type { AkcjaWpisu } from '../../domain/modele';
 import type { AnalizaWplywu, Decyzja, OperacjaUstalen } from '../../domain/ustalenia';
@@ -63,6 +63,7 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
   }
 
   async function dodajProjekt(dane: DaneProjektu): Promise<string> {
+    sprawdzPrzedZapisem(dane);
     const kontekst = utworzKontekst();
     const projekt = { ...utworzProjekt(dane.nazwa, crypto.randomUUID(), kontekst.czas, kontekst.zrodlo), ...sprawdzDaneProjektu(dane) };
     const zdarzenie = await repozytorium.dodajProjekt(projekt, kontekst);
@@ -72,6 +73,7 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
   }
 
   async function zmienProjekt(id: string, zmiana: ZmianaProjektu) {
+    sprawdzPrzedZapisem(zmiana);
     const kontekst = utworzKontekst();
     const wynik = zmiana.rodzaj === 'punktPowrotu'
       ? await aktualizujPunktPowrotu(repozytorium.jednostkaPracy, id, zmiana.dane, kontekst)
@@ -81,6 +83,7 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
   }
 
   async function dodajWpis(tresc: string, projektId: string | null) {
+    sprawdzPrzedZapisem(tresc);
     const kontekst = utworzKontekst();
     const { wpis, zdarzenie } = await utworzWpisUzytkownika(repozytorium.jednostkaPracy, { id: crypto.randomUUID(), tresc, projektId }, kontekst);
     ustawWpisy((poprzednie) => [...poprzednie, wpis]);
@@ -90,6 +93,7 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
   }
 
   async function wykonajAkcjeWpisu(id: string, akcja: AkcjaWpisu) {
+    sprawdzPrzedZapisem(akcja);
     const wynik = await repozytorium.wykonajAkcjeWpisu(id, akcja, utworzKontekst());
     ustawWpisy((poprzednie) => poprzednie.map((wpis) => wpis.id === id ? wynik.wpis : wpis));
     ustawZdarzenia((poprzednie) => [...poprzednie, ...wynik.zdarzenia]);
@@ -99,6 +103,7 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
   }
 
   async function wykonajUstalenie(operacja: OperacjaUstalen) {
+    sprawdzPrzedZapisem(operacja);
     const wynik = await repozytorium.wykonajOperacjeUstalen(operacja, utworzKontekst());
     przyjmijUstalenia(wynik);
   }
@@ -111,6 +116,7 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
   }
 
   async function wykonajAnalizeWpisu(operacja: OperacjaAnalizyWpisu) {
+    sprawdzPrzedZapisem(operacja);
     const wynik = await repozytorium.wykonajOperacjeAnalizyWpisu(operacja, utworzKontekst());
     przyjmijAnalize(wynik);
     await odswiezPrzebiegi();
@@ -143,6 +149,7 @@ export function useRejestrProjektowy(repozytorium: RepozytoriumProjektowe, dosta
   }
 
   async function wykonajRealizacje(operacja: OperacjaRealizacji) {
+    sprawdzPrzedZapisem(operacja);
     const wynik = await repozytorium.wykonajOperacjeRealizacji(operacja, utworzKontekst());
     ustawRealizacje(wynik.realizacja);
     ustawProjekty((poprzednie) => poprzednie.map((projekt) => projekt.id === wynik.projekt.id ? wynik.projekt : projekt));

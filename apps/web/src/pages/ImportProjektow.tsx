@@ -57,6 +57,8 @@ export function ImportProjektow({ dane, repozytorium, hub, odswiez, dodajProjekt
     let dodane = 0;
     let pominiete = 0;
     try {
+      // Zapis repozytorium sprawdza całą bazę, więc jej błąd trzeba poznać przed dodaniem pierwszego projektu.
+      await repozytorium.eksportujKopie();
       for (const kandydat of zaznaczone) {
         const { nazwa, status, projektId } = wybor(kandydat);
         // Inna karta mogła dodać to repozytorium po skanie, więc decyduje stan bazy, a nie ekranu.

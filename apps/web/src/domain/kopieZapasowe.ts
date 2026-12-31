@@ -154,7 +154,7 @@ function sprawdzDane(wartosc: unknown, wersjaKopii: 1 | 2 | 3 | 4 | 5) {
   if (wersjaKopii >= 4) sprawdzRelacjeRepozytoriow(dane);
   for (const nazwa of magazyny) for (const rekord of dane[nazwa]) {
     // Komunikat wskazuje rekord, ale nie powtarza podejrzanej treści.
-    try { sprawdzBrakSekretow(rekord); } catch (blad) { throw new Error(`${(blad as Error).message} Miejsce: ${schematDanych[nazwa].etykieta}, rekord ${rekord.id}.`, { cause: blad }); }
+    try { sprawdzBrakSekretow(rekord); } catch (blad) { throw new Error(`Wykryto możliwy sekret w danych, więc nie można ich zapisać ani wykonać kopii. Miejsce: ${schematDanych[nazwa].etykieta}, rekord ${rekord.id}.`, { cause: blad }); }
   }
 }
 function unikalne(wartosci: readonly string[]) {

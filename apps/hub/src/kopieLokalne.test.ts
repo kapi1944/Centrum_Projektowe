@@ -70,11 +70,15 @@ testuj('ostatni pełny stan przetrwa utratę danych i wiele późniejszych zapis
   // Rano jeden duży wpis, potem rosnące dane, utrata i praca na prawie pustej bazie, także następnego dnia i po tygodniu.
   const rosnace = Array.from({ length: 10 }, (_, i) => plik(minuta(1 + i), 4000 + i * 500));
   const poUtracie = [...Array.from({ length: 250 }, (_, i) => plik(minuta(20 + i), 900 + i)), ...Array.from({ length: 30 }, (_, i) => plik(minuta(7 * 1440 + i), 1200 + i))];
-  const usuwane = wybierzDoUsuniecia([plik(minuta(0), 9000), ...rosnace, ...poUtracie]);
+  const usuwane = wybierzDoUsuniecia([plik(minuta(0), 9000), ...rosnace, ...poUtracie], minuta(7 * 1440 + 30));
   sprawdz.ok(!usuwane.includes(rosnace[9].nazwa));
   sprawdz.ok(usuwane.length > 200);
   // Przed utratą i do 20 zmian po niej w ciągu 48 godzin nic z tego dnia nie znika.
-  sprawdz.deepEqual(wybierzDoUsuniecia([plik(minuta(0), 9000), ...rosnace, ...poUtracie.slice(0, 20)]), []);
+  sprawdz.deepEqual(wybierzDoUsuniecia([plik(minuta(0), 9000), ...rosnace, ...poUtracie.slice(0, 20)], minuta(60)), []);
+  // Plik z datą z przyszłości (przestawiony zegar) nie skraca ochrony bieżących kopii.
+  sprawdz.deepEqual(wybierzDoUsuniecia([plik(minuta(30 * 1440), 4000), ...poUtracie.slice(0, 100)], minuta(120)), []);
+  // Bardzo duże kopie: poza 20 najnowszymi obowiązuje łączny limit rozmiaru.
+  sprawdz.equal(wybierzDoUsuniecia(Array.from({ length: 60 }, (_, i) => plik(minuta(i), 20 * 1024 * 1024)), minuta(60)).length, 35);
 });
 
 testuj('porządkowanie zostawia ostatnią kopię dnia i miesiąca', () => {
@@ -82,5 +86,5 @@ testuj('porządkowanie zostawia ostatnią kopię dnia i miesiąca', () => {
   const dzis = Array.from({ length: 24 }, (_, i) => nazwa(`2026-12-31T${String(i).padStart(2, '0')}:00:00.000Z`));
   const dawne = [nazwa('2026-12-20T08:00:00.000Z'), nazwa('2026-12-20T20:00:00.000Z'), nazwa('2025-03-01T08:00:00.000Z'), nazwa('2025-03-09T08:00:00.000Z')];
   // Marzec 2025 mieści się też w 30 dniach z kopiami, więc zostają obie jego kopie.
-  sprawdz.deepEqual(wybierzDoUsuniecia([...dzis, ...dawne, 'obcy.json'].map((plik) => ({ nazwa: plik, rozmiar: 1000 }))), [dawne[0]]);
+  sprawdz.deepEqual(wybierzDoUsuniecia([...dzis, ...dawne, 'obcy.json'].map((plik) => ({ nazwa: plik, rozmiar: 1000 })), new Date('2026-12-31T23:30:00Z')), [dawne[0]]);
 });

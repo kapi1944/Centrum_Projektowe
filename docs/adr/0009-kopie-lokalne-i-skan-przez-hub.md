@@ -19,10 +19,10 @@ Kopie:
 - Folder: `%USERPROFILE%\CentrumProjektowe\kopie`, poza repozytorium. Zmienia go tylko zmienna `CENTRUM_KATALOG_KOPII`; żądanie nie może podać ścieżki.
 - Zapis: plik tymczasowy, `fsync`, ponowny odczyt, zmiana nazwy. Istniejąca kopia nie jest nadpisywana.
 - Aplikacja wysyła kopię około 3 sekundy po uruchomieniu i po każdej zmianie. Po błędzie ponawia próbę za minutę i pokazuje ostrzeżenie na górnym pasku.
-- Zostają: 20 najnowszych kopii, wszystkie z 48 godzin przed najnowszą (do 200), ostatnia z każdego z 30 ostatnich dni z kopiami, ostatnia z każdego miesiąca oraz 10 ostatnich sprzed nagłego zmniejszenia danych. Hub usuwa tylko pliki o własnym wzorze nazwy.
+- Zostają: 20 najnowszych kopii, wszystkie z ostatnich 48 godzin (do 200 i do 500 MB), ostatnia z każdego z 30 ostatnich dni z kopiami, ostatnia z każdego miesiąca oraz 10 ostatnich sprzed nagłego zmniejszenia danych. Hub usuwa tylko pliki o własnym wzorze nazwy.
 - Pusta baza nie jest zapisywana, więc nowy profil nie wypiera dobrych kopii. Gdy baza jest pusta, a kopie istnieją, aplikacja proponuje przywrócenie.
 - Zanim Hub uzna, że nic się nie zmieniło, sprawdza treść najnowszego pliku, a nie tylko nazwę.
-- Eksport nadal odrzuca dane wyglądające jak sekret. Jeden taki rekord wstrzymuje więc kopie; komunikat wskazuje magazyn i ID rekordu. Zmiana tej reguły wymaga decyzji użytkownika.
+- Eksport nadal odrzuca dane wyglądające jak sekret. Jeden taki rekord wstrzymuje więc kopie, a wpisów i historii nie da się edytować. Dlatego aplikacja sprawdza tekst użytkownika przed zapisem i prosi o zmianę. Dla rekordów zapisanych wcześniej komunikat wskazuje magazyn i ID. Zmiana tej reguły wymaga decyzji użytkownika.
 - Przywrócenie używa istniejącej walidacji i importu. Przed „Zastąp” aplikacja zapisuje obecne dane; bez tej kopii wymaga osobnej zgody.
 
 Bezpieczeństwo:

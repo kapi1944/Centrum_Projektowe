@@ -47,6 +47,13 @@ export function sprawdzBrakSekretow(wartosc: unknown): void {
     sprawdzBrakSekretow(tresc);
   }
 }
+/** Kontrola tekstu użytkownika przed zapisem: tylko wtedy można go jeszcze poprawić, bo wpisów i historii nie da się później edytować. */
+export class BladPodejrzanejTresci extends Error {
+  constructor() { super('Ta treść wygląda jak hasło lub klucz (np. „token: …”). Po zapisaniu wstrzymałaby wszystkie kopie zapasowe, a historii nie można edytować. Zmień zapis i spróbuj ponownie.'); }
+}
+export function sprawdzPrzedZapisem(wartosc: unknown): void {
+  try { sprawdzBrakSekretow(wartosc); } catch { throw new BladPodejrzanejTresci(); }
+}
 function rekord(wartosc: unknown): wartosc is Record<string, unknown> { return !!wartosc && typeof wartosc === 'object' && !Array.isArray(wartosc); }
 function tekst(wartosc: unknown): wartosc is string { return typeof wartosc === 'string'; }
 function id(wartosc: unknown): boolean { return tekst(wartosc) && !!wartosc.trim(); }

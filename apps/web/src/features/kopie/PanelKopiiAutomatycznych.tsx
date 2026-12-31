@@ -28,6 +28,7 @@ export function PanelKopiiAutomatycznych({ hub, kopia, zajety, wczytaj }: {
     {lista?.status === 'BLAD' && <p role="alert">Nie można odczytać listy kopii, więc nie wiadomo, czy są na dysku. {lista.komunikat} <button className="przycisk-drugorzedny" onClick={() => ustawOdczyt((obecny) => obecny + 1)}>Spróbuj ponownie</button></p>}
     {stan.rodzaj === 'PUSTA' && kopie.length > 0 && <p role="alert">Aplikacja nie ma danych, ale na dysku są kopie. Ostatnia jest z {formatujDate(kopie[0].zapisano)}. Możesz ją przywrócić poniżej.</p>}
     <p>Aplikacja zapisuje kopię na dysku po uruchomieniu i po każdej zmianie. {lista?.status === 'ODCZYTANO' && <>Folder: <code>{lista.katalog}</code>. Dla ochrony przed awarią dysku kopiuj go też na inny nośnik.</>}</p>
+    {/rekord /.test(stan.rodzaj === 'BLAD' ? stan.komunikat : '') && <p>Ten zapis powstał, zanim aplikacja zaczęła sprawdzać treść. Kopie wrócą po zmianie reguły lub rekordu; przekaż ten komunikat agentowi pracującemu nad Centrum.</p>}
     <button disabled={zajety || !hub} onClick={() => void kopia.zapiszTeraz()}>Zapisz kopię teraz</button>
     {kopie.length > 0 && <details open={stan.rodzaj === 'PUSTA' || undefined}>
       <summary>Przywróć z kopii automatycznej ({kopie.length})</summary>

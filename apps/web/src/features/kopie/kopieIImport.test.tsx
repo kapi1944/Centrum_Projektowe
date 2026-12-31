@@ -90,7 +90,41 @@ describe('Kopie automatyczne', () => {
   }, 15_000);
 });
 
+describe('Tekst podobny do sekretu', () => {
+  it('nie zapisuje wpisu ani projektu, wyjaśnia powód i zostawia treść do poprawy', async () => {
+    const osoba = uzytkownik.setup();
+    const repozytorium = utworzRepozytoriumIndexedDb(crypto.randomUUID());
+    const ekran = render(<MemoryRouter initialEntries={['/inbox']}><Aplikacja repozytorium={repozytorium} /></MemoryRouter>);
+    const pole = await screen.findByRole('textbox');
+    await osoba.type(pole, 'token: ustalic format');
+    await osoba.click(screen.getByRole('button', { name: /Zapisz/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('wstrzymałaby wszystkie kopie');
+    expect(pole).toHaveValue('token: ustalic format');
+    expect(await repozytorium.pobierzWpisy()).toEqual([]);
+    ekran.unmount();
+    render(<MemoryRouter initialEntries={['/projekty']}><Aplikacja repozytorium={repozytorium} /></MemoryRouter>);
+    await osoba.type(await screen.findByLabelText('Nazwa projektu'), 'hasło: x');
+    await osoba.click(screen.getByRole('button', { name: 'Dodaj projekt' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('wstrzymałaby wszystkie kopie');
+    expect(await repozytorium.pobierzProjekty()).toEqual([]);
+  });
+});
+
 describe('Import projektów z dysku', () => {
+  it('przy wcześniejszym podejrzanym rekordzie nie zostawia pustego projektu', async () => {
+    const osoba = uzytkownik.setup();
+    const repozytorium = utworzRepozytoriumIndexedDb(crypto.randomUUID());
+    await repozytorium.dodajProjekt(...projekt('token: dawny', 'p1'));
+    const { hub } = hubTestowy([repo('Ogarniacz')]);
+    render(<MemoryRouter initialEntries={['/projekty/import']}><Aplikacja repozytorium={repozytorium} hub={hub} /></MemoryRouter>);
+    await osoba.click(await screen.findByRole('button', { name: 'Skanuj foldery' }));
+    await osoba.click(await screen.findByRole('checkbox', { name: 'Ogarniacz' }));
+    await osoba.selectOptions(screen.getByLabelText('Status projektu'), 'ACTIVE');
+    await osoba.click(screen.getByRole('button', { name: 'Importuj zaznaczone (1)' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('rekord p1');
+    expect(await repozytorium.pobierzProjekty()).toHaveLength(1);
+  });
+
   const repo = (nazwa: string, zmiany: Partial<ZnalezioneRepozytorium> = {}): ZnalezioneRepozytorium => ({
     sciezka: `C:\\GitHub\\${nazwa}`, folder: nazwa, rodzaj: 'REPOZYTORIUM', zdalnyUrl: `https://github.com/kapi/${nazwa}.git`, glownaGalaz: 'main', galaz: 'main',
     commitSha: 'b'.repeat(40), ostatniCommit: zapisano, zmiany: 2, nieSledzone: 1, technologie: ['Python'], dokumentacja: ['README.md'], ...zmiany,

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { BladPodejrzanejTresci } from '../domain/kontekstRepozytorium';
 import { Link, useSearchParams } from 'react-router-dom';
 import { etykietyStatusowWpisu, type AkcjaWpisu, type Projekt, type Wpis } from '../domain/modele';
 import { AkcjeWpisu } from '../features/inbox/AkcjeWpisu';
@@ -46,8 +47,8 @@ export function Inbox({ projekty, wpisy, dodajWpis, wykonajAkcjeWpisu, analizy, 
       await dodajWpis(tresc, projektId || null);
       ustawTresc('');
       ustawKomunikat('Oryginalny wpis zapisany lokalnie.');
-    } catch {
-      ustawBlad('Nie udało się zapisać wpisu. Treść pozostaje w formularzu. Spróbuj ponownie.');
+    } catch (blad) {
+      ustawBlad(blad instanceof BladPodejrzanejTresci ? blad.message : 'Nie udało się zapisać wpisu. Treść pozostaje w formularzu. Spróbuj ponownie.');
     } finally {
       blokadaZapisu.current = false;
       ustawZapisywanie(false);
