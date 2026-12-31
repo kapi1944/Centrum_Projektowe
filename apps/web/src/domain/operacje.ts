@@ -31,15 +31,27 @@ export function utworzWpis(
   return { id, trescOryginalna, projektId, utworzono, status: 'UNPROCESSED', typZrodla, zrodlo };
 }
 
+// Przywrócenie jest zwykłą zmianą projektu: osobny typ zdarzenia zmieniłby format kopii i starsza aplikacja by go nie wczytała.
+const opisyZmian: Record<ZmianaProjektu['rodzaj'], Pick<ZdarzenieAktywnosci, 'typZdarzenia' | 'tytul'>> = {
+  punktPowrotu: { typZdarzenia: 'PROJECT_RESUME_UPDATED', tytul: 'Aktualizowano punkt powrotu' },
+  edycja: { typZdarzenia: 'PROJECT_UPDATED', tytul: 'Zmieniono projekt' },
+  archiwizacja: { typZdarzenia: 'PROJECT_ARCHIVED', tytul: 'Zarchiwizowano projekt' },
+  przywrocenie: { typZdarzenia: 'PROJECT_UPDATED', tytul: 'Przywrócono projekt z archiwum' },
+};
+
 export function zmienProjekt(projekt: Projekt, zmiana: ZmianaProjektu, kontekst: KontekstZapisu): WynikZmianyProjektu {
-  if (projekt.zarchiwizowano) throw new Error('Projekt jest zarchiwizowany.');
+  if (zmiana.rodzaj === 'przywrocenie') {
+    if (!projekt.zarchiwizowano) throw new Error('Projekt nie jest zarchiwizowany.');
+    // Stary widok nie może cofnąć nowszej archiwizacji z innego okna.
+    if (projekt.zarchiwizowano !== zmiana.zarchiwizowano) throw new Error('Projekt zarchiwizowano ponownie w innym oknie.');
+  } else if (projekt.zarchiwizowano) throw new Error('Projekt jest zarchiwizowany.');
   const nowy = zmiana.rodzaj === 'edycja'
     ? { ...projekt, ...sprawdzDaneProjektu(zmiana.dane) }
     : zmiana.rodzaj === 'punktPowrotu' ? {
       ...projekt, ostatnioPracowanoNad: zmiana.dane.ostatnioPracowanoNad,
       podsumowanieAktualnegoStanu: zmiana.dane.podsumowanieAktualnegoStanu, nastepnyKrok: zmiana.dane.nastepnyKrok,
     }
-    : { ...projekt, zarchiwizowano: kontekst.czas };
+    : { ...projekt, zarchiwizowano: zmiana.rodzaj === 'archiwizacja' ? kontekst.czas : null };
   nowy.zaktualizowano = kontekst.czas;
   nowy.ostatniaAktywnosc = kontekst.czas > projekt.ostatniaAktywnosc ? kontekst.czas : projekt.ostatniaAktywnosc;
   const pola = ['nazwa', 'opis', 'status', 'podsumowanieAktualnegoStanu', 'ostatnioPracowanoNad', 'nastepnyKrok', 'zarchiwizowano'] as const;
@@ -58,8 +70,7 @@ export function zmienProjekt(projekt: Projekt, zmiana: ZmianaProjektu, kontekst:
     projekt: nowy,
     zdarzenie: {
       id: kontekst.idZdarzenia, projektId: projekt.id, typEncji: 'PROJECT', encjaId: projekt.id,
-      typZdarzenia: zmiana.rodzaj === 'punktPowrotu' ? 'PROJECT_RESUME_UPDATED' : zmiana.rodzaj === 'edycja' ? 'PROJECT_UPDATED' : 'PROJECT_ARCHIVED',
-      tytul: zmiana.rodzaj === 'punktPowrotu' ? 'Aktualizowano punkt powrotu' : zmiana.rodzaj === 'edycja' ? 'Zmieniono projekt' : 'Zarchiwizowano projekt',
+      ...opisyZmian[zmiana.rodzaj],
       opis: zmiany.map(({ pole, poprzednio, obecnie }) => `${etykietyPol[pole]}: ${opiszWartosc(pole, poprzednio)} → ${opiszWartosc(pole, obecnie)}`).join('\n'),
       utworzono: kontekst.czas, zrodlo: kontekst.zrodlo, metadane: { zmiany },
     },

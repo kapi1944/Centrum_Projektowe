@@ -84,7 +84,7 @@ testuj('trasy kopii i skanu wymagają dozwolonego origin, a kopia trafia do wska
     const wyslij = (sciezka: string, cialo: unknown, origin?: string) => fetch(`http://127.0.0.1:${adres.port}${sciezka}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) }, body: JSON.stringify(cialo),
     });
-    for (const sciezka of ['/repozytoria/skan', '/kopie/zapisz', '/kopie/lista', '/kopie/odczyt']) {
+    for (const sciezka of ['/repozytorium/zadania', '/repozytoria/skan', '/kopie/zapisz', '/kopie/lista', '/kopie/odczyt']) {
       sprawdz.equal((await wyslij(sciezka, {})).status, 403);
       sprawdz.equal((await wyslij(sciezka, {}, 'https://obcy.example')).status, 403);
       sprawdz.equal((await wyslij(sciezka, {}, 'http://localhost:5173')).status, 403);

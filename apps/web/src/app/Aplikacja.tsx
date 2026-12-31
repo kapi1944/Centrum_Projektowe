@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import type { HubLokalny } from '../domain/hubLokalny';
+import type { CzytnikZadanAgentow } from '../domain/zadaniaAgentow';
 import type { RepozytoriumProjektowe } from '../domain/repozytorium';
 import { useKopiaAutomatyczna } from '../features/kopie/useKopiaAutomatyczna';
 import { useRejestrProjektowy } from '../features/rejestr/useRejestrProjektowy';
@@ -15,9 +16,10 @@ const Projekt = lazy(() => import('../pages/Projekt').then((modul) => ({ default
 const Ustalenia = lazy(() => import('../pages/Ustalenia').then((modul) => ({ default: modul.Ustalenia })));
 const Korekty = lazy(() => import('../pages/Korekty').then((modul) => ({ default: modul.Korekty })));
 const WymagaUwagi = lazy(() => import('../pages/WymagaUwagi').then((modul) => ({ default: modul.WymagaUwagi })));
+const ZadaniaAgentow = lazy(() => import('../pages/ZadaniaAgentow').then((modul) => ({ default: modul.ZadaniaAgentow })));
 const RepozytoriaKontekst = lazy(() => import('../pages/RepozytoriaKontekst').then((modul) => ({ default: modul.RepozytoriaKontekst })));
 
-export function Aplikacja({ repozytorium, hub }: { repozytorium: RepozytoriumProjektowe; hub?: HubLokalny }) {
+export function Aplikacja({ repozytorium, hub, czytnikZadan }: { repozytorium: RepozytoriumProjektowe; hub?: HubLokalny; czytnikZadan?: CzytnikZadanAgentow }) {
   const rejestr = useRejestrProjektowy(repozytorium);
   const kopiaAutomatyczna = useKopiaAutomatyczna(repozytorium, hub, rejestr.stan === 'gotowy', rejestr.daneKorekt);
   const lokalizacja = useLocation();
@@ -27,6 +29,7 @@ export function Aplikacja({ repozytorium, hub }: { repozytorium: RepozytoriumPro
       {rejestr.stan === 'gotowy' && <Suspense fallback={<p role="status">Otwieranie widoku…</p>}><FokusWidoku /><Routes>
         <Route path="/projekty/:projektId/repozytoria" element={<RepozytoriaKontekst key={lokalizacja.pathname} dane={rejestr.daneKorekt} wykonaj={rejestr.wykonajRepozytorium} />} />
         <Route path="/uwaga" element={<WymagaUwagi projekty={rejestr.projekty} elementy={rejestr.obrazyProjektow.flatMap((obraz) => obraz.uwaga)} />} />
+        <Route path="/agenci" element={<ZadaniaAgentow projekty={rejestr.projekty} repozytoria={rejestr.daneKorekt.polaczeniaRepozytoriow} czytnik={czytnikZadan} />} />
         <Route path="/projekty/:projektId/korekty" element={<Korekty key={lokalizacja.pathname} dane={rejestr.daneKorekt} wykonaj={rejestr.wykonajKorekte} analizuj={rejestr.analizujKorekte} />} />
         <Route path="/" element={<Start projekty={rejestr.projekty} wpisy={rejestr.wpisy} obrazyProjektow={rejestr.obrazyProjektow} zdarzenia={rejestr.zdarzenia} etapy={rejestr.realizacja.etapy} repozytoria={rejestr.daneKorekt.polaczeniaRepozytoriow} />} />
         <Route path="/projekty" element={<Projekty projekty={rejestr.projekty} dodajProjekt={rejestr.dodajProjekt} />} />

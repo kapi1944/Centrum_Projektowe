@@ -1,0 +1,123 @@
+{
+  "wersja": 1,
+  "id": "CP-01",
+  "tytul": "Usterki z audytu, przywracanie z archiwum i podatne zależności",
+  "status": "ZAKONCZONE",
+  "ryzyko": "R2",
+  "wykonawca": {
+    "agent": "claude-code",
+    "rola": "wykonawca"
+  },
+  "galaz": "claude/CP-01-usterki",
+  "zakres": [
+    "package.json",
+    "package-lock.json",
+    "apps/hub/package.json",
+    "apps/web/src/domain/pakietKontekstu.ts",
+    "apps/web/src/domain/stanProjektu.ts",
+    "apps/web/src/domain/stanProjektu.test.ts",
+    "apps/web/src/domain/synchronizacjaGitHub.ts",
+    "apps/web/src/domain/realizacja.ts",
+    "apps/web/src/domain/modele.ts",
+    "apps/web/src/domain/operacje.ts",
+    "apps/web/src/domain/operacje.test.ts",
+    "apps/web/src/features/realizacja/**",
+    "apps/web/src/infrastructure/kontekstRepozytorium.test.ts",
+    "apps/web/src/infrastructure/repozytoriumIndexedDb.test.ts",
+    "apps/web/src/pages/Projekt.tsx",
+    "apps/web/src/pages/Projekty.tsx",
+    "apps/web/src/pages/RepozytoriaKontekst.tsx",
+    "apps/web/src/pages/RepozytoriaKontekst.test.tsx",
+    "apps/web/src/pages/Projekty.test.tsx",
+    "apps/web/src/pages/Start.tsx",
+    "apps/web/src/shared/tonStatusu.ts",
+    "apps/web/src/shared/style.css",
+    "apps/web/src/application/synchronizujRepozytorium.ts",
+    "apps/web/src/infrastructure/githubApi.test.ts",
+    "docs/v2/CONTEXT_PACK_EXAMPLE.json",
+    "apps/web/vite.config.ts"
+  ],
+  "zaleznosci": [
+    "CP-00.3"
+  ],
+  "warunkiRozpoczecia": [
+    "Zgoda użytkownika na CP-01",
+    "Bez zmiany IndexedDB v8 i formatu kopii v5"
+  ],
+  "warunkiZakonczenia": [
+    "Wszystkie kryteria PASS i zaakceptowana recenzja innego agenta"
+  ],
+  "kryteriaOdbioru": [
+    {
+      "opis": "Pakiet kontekstu podaje prawdziwe pochodzenie stanu repozytorium",
+      "wynik": "PASS",
+      "dowod": "Testy pakietu kontekstu"
+    },
+    {
+      "opis": "Nieudana synchronizacja GitHub jest w Wymaga uwagi i znika po udanej",
+      "wynik": "PASS",
+      "dowod": "Testy projekcji i synchronizacji; anulowanie nie tworzy alertu"
+    },
+    {
+      "opis": "Zablokowany ma jeden kolor, a brak priorytetu jedną kolejność na wszystkich ekranach",
+      "wynik": "PASS",
+      "dowod": "Przeglądarka na osobnej bazie (port 5183) oraz test etykiet i koloru kafelka"
+    },
+    {
+      "opis": "Projekt można przywrócić z archiwum z zachowaniem danych i historii, w formacie kopii v5",
+      "wynik": "PASS",
+      "dowod": "Przeglądarka na osobnej bazie; testy operacji, bazy i kopii; cykl eksportu i importu sprawdzony przez recenzenta"
+    },
+    {
+      "opis": "npm audit bez zgłoszeń, bez zmian wersji głównych",
+      "wynik": "PASS",
+      "dowod": "npm audit: 0; bez zmian głównych w zależnościach bezpośrednich, pośrednie deweloperskie minimatch 10→11 i entities 8→9"
+    }
+  ],
+  "testy": [
+    {
+      "opis": "Testy web",
+      "wynik": "PASS",
+      "dowod": "376/376"
+    },
+    {
+      "opis": "Testy Huba",
+      "wynik": "PASS",
+      "dowod": "43/43"
+    },
+    {
+      "opis": "Lint, typy i build",
+      "wynik": "PASS",
+      "dowod": "bez błędów"
+    }
+  ],
+  "recenzja": {
+    "recenzent": "claude-subagent",
+    "wynik": "ZAAKCEPTOWANA",
+    "dowod": "Codex niedostępny (limit), zastępczo osobny agent tylko do odczytu; trzy rundy, ostatnia na commicie 99cec2d; poprawione uwagi do kodu mają testy regresji"
+  },
+  "zgodaUzytkownika": null,
+  "blokady": [],
+  "decyzje": [],
+  "nastepneKroki": [],
+  "commity": [],
+  "pr": 16,
+  "historia": [
+    {
+      "czas": "2026-12-31T18:34:01Z",
+      "zdarzenie": "Start"
+    },
+    {
+      "czas": "2026-12-31T18:51:22Z",
+      "zdarzenie": "Ryzyko podniesione z R2 do R3 po recenzji, bo zmiana dotyczy filtra sekretów"
+    },
+    {
+      "czas": "2026-12-31T20:15:42Z",
+      "zdarzenie": "Filtr sekretów wydzielony do CP-01.1 (R3); pozostała część ma ryzyko R2"
+    },
+    {
+      "czas": "2026-12-31T20:28:17Z",
+      "zdarzenie": "Zakończone po zaakceptowanej recenzji"
+    }
+  ]
+}

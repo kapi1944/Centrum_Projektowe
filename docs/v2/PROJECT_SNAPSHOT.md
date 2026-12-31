@@ -14,9 +14,9 @@ Cel pochodzi z aktualnego opisu projektu. Podsumowanie jest dosłownym zapisem p
 
 Następny krok pochodzi z punktu powrotu; przy jego braku sugestią jest pierwsza praca do zrobienia lub w toku, według priorytetu i identyfikatora. Jest to propozycja bez zapisu i bez automatycznej zmiany planu. Brak obu źródeł tworzy uwagę. Sugestia nie gwarantuje, że aktywny bloker pozwala ją wykonać.
 
-Reguły uwagi: aktywny bloker, proponowana decyzja, aktywna praca powiązana z zastąpioną/odrzuconą decyzją, nieprzetworzony przypisany wpis, nierozstrzygnięta korekta, oczekująca propozycja wpływu, niezastosowana preferowana analiza i brak następnego kroku. Każda zawiera „Dlaczego to widzę?” oraz odnośniki do ekranu źródłowego. Rozwiązanie przyczyny usuwa element z projekcji; historia pozostaje w istniejących źródłach. Projekty archiwalne, zakończone i porzucone nie generują uwagi.
+Reguły uwagi: aktywny bloker, proponowana decyzja, aktywna praca powiązana z zastąpioną/odrzuconą decyzją, nieprzetworzony przypisany wpis, nierozstrzygnięta korekta, oczekująca propozycja wpływu, niezastosowana preferowana analiza, nieudana synchronizacja GitHub (do następnej udanej; anulowanie się nie liczy) i brak następnego kroku. Każda zawiera „Dlaczego to widzę?” oraz odnośniki do ekranu źródłowego. Rozwiązanie przyczyny usuwa element z projekcji; historia pozostaje w istniejących źródłach. Projekty archiwalne, zakończone i porzucone nie generują uwagi.
 
-Typy konfliktu, nieaktualnego dokumentu i błędu integracji są częścią modelu, lecz nie generują fikcyjnych zgłoszeń: obecny system nie ma kanonicznych rekordów dokumentów ani wykonanych integracji. Nie dodano integracji ani AI.
+Typy konfliktu i nieaktualnego dokumentu są częścią modelu, lecz nie generują fikcyjnych zgłoszeń: obecny system nie ma kanonicznych rekordów dokumentów. Nie dodano integracji ani AI.
 
 Widoki: `/uwaga` — „Wymaga uwagi”; sekcja „Stan teraz” na projekcie, oddzielona od historii i formularza punktu powrotu. Ostatnie zaakceptowane zmiany wynikają z ostatnich DomainEvents i prowadzą do korekt.
 

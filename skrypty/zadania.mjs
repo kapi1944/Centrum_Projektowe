@@ -13,7 +13,7 @@ export const STATUSY = ['PLANOWANE', 'W_TOKU', 'RECENZJA', 'ZABLOKOWANE', 'ZAKON
 export const RYZYKA = ['R0', 'R1', 'R2', 'R3'];
 export const WYNIKI = ['PASS', 'FAIL', 'BLOCKED', 'NOT_TESTED'];
 // Ukończone zadanie trzyma pliki, dopóki nie jest na main; `czekaNaScalenie` ustala zbierzZGalezi.
-const rezerwuje = (z) => ['W_TOKU', 'RECENZJA', 'ZABLOKOWANE'].includes(z.status) || (z.status === 'ZAKONCZONE' && z.czekaNaScalenie === true);
+export const rezerwuje = (z) => ['W_TOKU', 'RECENZJA', 'ZABLOKOWANE'].includes(z.status) || (z.status === 'ZAKONCZONE' && z.czekaNaScalenie === true);
 const WZOR_ID = /^[A-Z]{2,5}-\d{2,}(\.\d+)*$/;
 const WZOR_SCIEZKI = /^(?:(?!\.{1,2}\/)[^*\\:/]+\/)*(?!\.{1,2}(?:\/|$))[^*\\:/]+(?:\/\*\*)?$/;
 // Zmiana wyłącznie w tych miejscach (R0) nie wymaga pliku zadania.
@@ -29,6 +29,8 @@ export const OBSZARY_WSPOLNE = {
 
 const nazwaAgenta = (w) => String(w).trim().toLowerCase();
 const tekst = (w) => typeof w === 'string' && w.trim().length > 0;
+/** Tylko główna gałąź, lokalna lub pobrana; `release/main` nią nie jest. */
+export const czyMain = (ref) => /^refs\/(heads|remotes\/[^/]+)\/main$/.test(ref);
 const listaTekstow = (w) => Array.isArray(w) && w.every(tekst);
 const data = (w) => tekst(w) && /^\d{4}-\d{2}-\d{2}T/.test(w) && !Number.isNaN(Date.parse(w));
 
@@ -43,8 +45,8 @@ export function sprawdzZadanie(z, nazwaPliku) {
   wymagaj(STATUSY.includes(z.status), `status spoza listy: ${STATUSY.join(', ')}`);
   wymagaj(RYZYKA.includes(z.ryzyko), `ryzyko spoza listy: ${RYZYKA.join(', ')}`);
   wymagaj(tekst(z.wykonawca?.agent) && tekst(z.wykonawca?.rola), 'wykonawca wymaga pól agent i rola');
-  wymagaj(Array.isArray(z.zakres) && z.zakres.length > 0 && z.zakres.every((s) => tekst(s) && WZOR_SCIEZKI.test(s)),
-    'zakres: niepusta lista ścieżek względnych „plik” albo „katalog/**”');
+  wymagaj(Array.isArray(z.zakres) && z.zakres.length > 0 && z.zakres.every((s) => tekst(s) && s.length <= 300 && WZOR_SCIEZKI.test(s)),
+    'zakres: niepusta lista ścieżek względnych „plik” albo „katalog/**”, każda do 300 znaków');
   for (const pole of ['zaleznosci', 'warunkiRozpoczecia', 'warunkiZakonczenia', 'blokady', 'decyzje', 'nastepneKroki', 'commity']) {
     wymagaj(listaTekstow(z[pole]), `${pole}: oczekiwano listy tekstów (może być pusta)`);
   }
@@ -52,7 +54,7 @@ export function sprawdzZadanie(z, nazwaPliku) {
     wymagaj(Array.isArray(z[pole]) && z[pole].every((k) => tekst(k?.opis) && WYNIKI.includes(k?.wynik)),
       `${pole}: każdy wpis wymaga opisu i wyniku ${WYNIKI.join('/')}`);
   }
-  wymagaj(z.pr === null || Number.isInteger(z.pr), 'pr: numer albo null');
+  wymagaj(z.pr === null || (Number.isSafeInteger(z.pr) && z.pr > 0), 'pr: numer albo null');
   wymagaj(Array.isArray(z.historia) && z.historia.length > 0 && z.historia.every((h) => data(h?.czas) && tekst(h?.zdarzenie)),
     'historia: co najmniej jeden wpis {czas ISO, zdarzenie}');
   wymagaj(!listaTekstow(z.zaleznosci) || !z.zaleznosci.includes(z.id), 'zadanie nie może zależeć od siebie');
@@ -86,15 +88,22 @@ export const nachodza = (a, b) => obejmuje(a, rozbij(b).baza) || obejmuje(b, roz
 
 const obszaryZadania = (z) => Object.keys(OBSZARY_WSPOLNE).filter((nazwa) => z.zakres.some((s) => OBSZARY_WSPOLNE[nazwa].test(rozbij(s).baza)));
 
-export function znajdzKolizje(zadania) {
-  const aktywne = zadania.filter(rezerwuje);
+const PAR_W_OPISIE = 10;
+/** `limit` kończy szukanie po tylu kolidujących parach zadań; opis pary wymienia najwyżej 10 ścieżek, resztę liczy. */
+export function znajdzKolizje(zadania, limit = Infinity) {
+  const aktywne = zadania.filter(rezerwuje).map((z) => ({ id: z.id, zakres: z.zakres, obszary: obszaryZadania(z) }));
   const kolizje = [];
-  aktywne.forEach((a, i) => aktywne.slice(i + 1).forEach((b) => {
-    const wspolne = a.zakres.flatMap((s) => b.zakres.filter((t) => nachodza(s, t)).map((t) => s === t ? s : `${s} ↔ ${t}`));
-    const obszaryB = obszaryZadania(b);
-    wspolne.push(...obszaryZadania(a).filter((nazwa) => obszaryB.includes(nazwa)).map((nazwa) => `obszar wspólny „${nazwa}”`));
-    if (wspolne.length) kolizje.push(`${a.id} i ${b.id}: ${[...new Set(wspolne)].join(', ')}`);
-  }));
+  for (const [i, a] of aktywne.entries()) for (const b of aktywne.slice(i + 1)) {
+    const wspolne = new Set();
+    let dalsze = 0;
+    for (const s of a.zakres) for (const t of b.zakres) {
+      if (!nachodza(s, t)) continue;
+      if (wspolne.size < PAR_W_OPISIE) wspolne.add(s === t ? s : `${s} ↔ ${t}`); else dalsze += 1;
+    }
+    const opisy = [...wspolne, ...(dalsze ? [`oraz ${dalsze} dalszych`] : []), ...a.obszary.filter((nazwa) => b.obszary.includes(nazwa)).map((nazwa) => `obszar wspólny „${nazwa}”`)];
+    if (opisy.length) kolizje.push(`${a.id} i ${b.id}: ${opisy.join(', ')}`);
+    if (kolizje.length >= limit) return kolizje;
+  }
   return kolizje;
 }
 
@@ -146,7 +155,12 @@ export function wczytajZKatalogu(katalog) {
 }
 
 const git = (korzen, ...argumenty) => execFileSync('git', ['-C', korzen, ...argumenty], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-const ostatniCzas = (z) => Math.max(...z.historia.map((h) => Date.parse(h.czas)));
+// Ta sama treść wraca z wielu gałęzi, więc czas jest liczony raz na zadanie.
+const czasy = new WeakMap();
+const ostatniCzas = (z) => {
+  if (!czasy.has(z)) czasy.set(z, z.historia.reduce((czas, h) => Math.max(czas, Date.parse(h.czas)), -Infinity));
+  return czasy.get(z);
+};
 
 /** Zadania zapisane w podanym commicie lub gałęzi; nieczytelne pliki trafiają do `bledy`, bo mogą ukrywać rezerwację. */
 function wczytajZGita(korzen, ref) {
@@ -174,16 +188,23 @@ export function znajdzSprzeczneId(zapisy) {
  * a przy równym czasie zapis z własnej gałęzi zadania, bo main może mieć jeszcze stary plan.
  */
 export function wybierzObowiazujace(zapisy) {
-  const ranga = ({ z, ref }) => [Number(ref.endsWith('/main') && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)), Number(z.status !== 'PLANOWANE'), ostatniCzas(z), Number(Boolean(z.galaz) && ref.endsWith(`/${z.galaz}`))];
+  const ranga = ({ z, ref }) => [Number(czyMain(ref) && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)), Number(z.status !== 'PLANOWANE'), ostatniCzas(z), Number(Boolean(z.galaz) && ref.endsWith(`/${z.galaz}`))];
   const wybrane = new Map();
   for (const zapis of zapisy) {
     const znany = wybrane.get(zapis.z.id);
     const roznica = znany ? ranga(zapis).map((w, i) => w - ranga(znany)[i]).find((r) => r !== 0) ?? 0 : 1;
     if (roznica > 0) wybrane.set(zapis.z.id, zapis);
   }
-  const scalone = new Set(zapisy.filter(({ z, ref }) => ref.endsWith('/main') && z.status === 'ZAKONCZONE').map(({ z }) => z.id));
+  const scalone = new Set(zapisy.filter(({ z, ref }) => czyMain(ref) && z.status === 'ZAKONCZONE').map(({ z }) => z.id));
   return [...wybrane.values()].map(({ z, ref }) => ({ ...z, zrodlo: ref, czekaNaScalenie: z.status === 'ZAKONCZONE' && !scalone.has(z.id) }))
     .sort((a, b) => a.id.localeCompare(b.id, 'pl', { numeric: true }));
+}
+
+/** Składa rejestr z zapisów wszystkich gałęzi (`{ z, ref }`) i nieczytelnych plików (`{ plik, opis }`). Używa go też Hub Centrum. */
+export function zlozRejestr(zapisy, bledy) {
+  // Stara gałąź może nosić dawny zapis zadania już zamkniętego na main; nie ukrywa on żadnej rezerwacji.
+  const zamkniete = new Set(zapisy.filter(({ z, ref }) => czyMain(ref) && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)).map(({ z }) => `zadania/${z.id}.json`));
+  return { zadania: wybierzObowiazujace(zapisy), sprzeczne: znajdzSprzeczneId(zapisy.map(({ z }) => z)), bledy: bledy.filter(({ plik }) => !zamkniete.has(plik)).map(({ opis }) => opis) };
 }
 
 export function zbierzZGalezi(korzen) {
@@ -195,9 +216,7 @@ export function zbierzZGalezi(korzen) {
     zapisy.push(...odczyt.zadania.map((z) => ({ z, ref })));
     bledy.push(...odczyt.bledy);
   }
-  // Stara gałąź może nosić dawny zapis zadania już zamkniętego na main; nie ukrywa on żadnej rezerwacji.
-  const zamkniete = new Set(zapisy.filter(({ z, ref }) => ref.endsWith('/main') && ['ZAKONCZONE', 'ANULOWANE'].includes(z.status)).map(({ z }) => `zadania/${z.id}.json`));
-  return { zadania: wybierzObowiazujace(zapisy), sprzeczne: znajdzSprzeczneId(zapisy.map(({ z }) => z)), bledy: bledy.filter(({ plik }) => !zamkniete.has(plik)).map(({ opis }) => opis) };
+  return zlozRejestr(zapisy, bledy);
 }
 
 function uruchom([polecenie, ...reszta]) {

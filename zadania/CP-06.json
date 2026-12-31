@@ -1,0 +1,105 @@
+{
+  "wersja": 1,
+  "id": "CP-06",
+  "tytul": "Widok zadań agentów z rejestru repozytorium",
+  "status": "ZAKONCZONE",
+  "ryzyko": "R2",
+  "wykonawca": {
+    "agent": "claude-code",
+    "rola": "wykonawca"
+  },
+  "galaz": "claude/CP-06-zadania-agentow",
+  "zakres": [
+    "packages/contracts/**",
+    "skrypty/**",
+    "apps/hub/src/zadaniaAgentow.ts",
+    "apps/hub/src/izolowanyOdczytGit.ts",
+    "apps/hub/src/lokalneRepozytorium.ts",
+    "apps/hub/src/zadaniaAgentow.test.ts",
+    "apps/hub/src/serwer.ts",
+    "apps/hub/src/serwer.test.ts",
+    "apps/web/src/domain/zadaniaAgentow.ts",
+    "apps/web/src/infrastructure/hubLokalny.ts",
+    "apps/web/src/infrastructure/hubLokalny.test.ts",
+    "apps/web/src/pages/ZadaniaAgentow.tsx",
+    "apps/web/src/pages/ZadaniaAgentow.test.tsx",
+    "apps/web/src/app/**",
+    "apps/web/src/main.tsx",
+    "apps/web/src/shared/style.css",
+    "uruchom/uruchom-centrum.ps1"
+  ],
+  "zaleznosci": [
+    "CP-00.3"
+  ],
+  "warunkiRozpoczecia": [
+    "Zgoda użytkownika na CP-06"
+  ],
+  "warunkiZakonczenia": [
+    "Wszystkie kryteria PASS i zaakceptowana recenzja innego agenta"
+  ],
+  "kryteriaOdbioru": [
+    {
+      "opis": "Widok pokazuje wykonawcę, postęp kryteriów, testy, blokady, decyzje, recenzję i PR zadań ze wszystkich gałęzi",
+      "wynik": "PASS",
+      "dowod": "Przeglądarka na osobnej bazie (port 5183) z prawdziwym rejestrem; testy Huba i widoku"
+    },
+    {
+      "opis": "Reguły rejestru są te same co w npm run zadania",
+      "wynik": "PASS",
+      "dowod": "Wspólny kod skrypty/zadania.mjs; testy remisu, scalenia i kolizji"
+    },
+    {
+      "opis": "Odczyt nie uruchamia kodu z czytanego repozytorium i nie sięga do sieci",
+      "wynik": "PASS",
+      "dowod": "Próby obejścia recenzenta: 0 połączeń sieciowych; testy regresji"
+    },
+    {
+      "opis": "Brak Huba, rejestru lub repozytorium oraz uszkodzone zadanie dają czytelny komunikat",
+      "wynik": "PASS",
+      "dowod": "Testy Huba i widoku"
+    },
+    {
+      "opis": "Widok niczego nie zapisuje w danych aplikacji",
+      "wynik": "PASS",
+      "dowod": "Ocena kodu przez recenzenta; widok tylko odczytuje dane"
+    }
+  ],
+  "testy": [
+    {
+      "opis": "Testy web",
+      "wynik": "PASS",
+      "dowod": "367/367"
+    },
+    {
+      "opis": "Testy Huba, wszystkie pliki",
+      "wynik": "PASS",
+      "dowod": "43/43 lokalnie; nowy plik testów wejdzie do CI razem z CP-01"
+    },
+    {
+      "opis": "Lint, typy i build",
+      "wynik": "PASS",
+      "dowod": "bez błędów"
+    }
+  ],
+  "recenzja": {
+    "recenzent": "claude-subagent",
+    "wynik": "ZAAKCEPTOWANA",
+    "dowod": "Codex niedostępny (limit), zastępczo osobny agent tylko do odczytu; pięć rund, ostatnia na commicie 69eaa79; uwagi blokujące mają testy regresji"
+  },
+  "zgodaUzytkownika": null,
+  "blokady": [],
+  "decyzje": [],
+  "nastepneKroki": [],
+  "commity": [],
+  "pr": 15,
+  "historia": [
+    {
+      "czas": "2026-12-31T18:38:14Z",
+      "zdarzenie": "Start"
+    },
+    {
+      "czas": "2026-12-31T20:15:02Z",
+      "zdarzenie": "Zakończone po zaakceptowanej recenzji"
+    }
+  ]
+}

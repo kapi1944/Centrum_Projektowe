@@ -31,9 +31,10 @@ powershell -ExecutionPolicy Bypass -File uruchom\zainstaluj-skroty.ps1 -Autostar
 ## Bieżący zakres
 
 - Start z przeglądem wszystkich projektów od pierwszego otwarcia, wyszukiwaniem, filtrami, aktualnym etapem, następnym krokiem, blokadami i skrótem GitHub na kafelku. Zachowano metryki, kontynuację pracy, uwagi, oś czasu i szybkie działania.
-- Projekty: tworzenie, edycja, archiwizacja, historia, obszary, etapy, elementy pracy, pytania i blokady.
+- Projekty: tworzenie, edycja, archiwizacja i przywracanie, historia, obszary, etapy, elementy pracy, pytania i blokady.
 - Skrzynka: zachowany oryginał, analizy regułowe, weryfikacja, przebiegi i osobno zatwierdzane zastosowanie. Analiza nie jest decyzją ani obiektywną prawdą.
 - Ustalenia i analiza wpływu; korekty, propozycje zmian i rewizje planu wymagające zatwierdzenia.
+- „Zadania agentów”: kto nad czym pracuje w lokalnych repozytoriach projektów, z postępem kryteriów, blokadami, decyzjami, recenzją i PR.
 - „Wymaga uwagi”: projekcja rzeczywistych danych, filtry projektu, typu i wagi, odnośniki do źródeł.
 - Repozytoria projektu, dowody, migawki, generator kontekstu oraz istniejący ręcznie uruchamiany odczyt publicznego GitHub. R1 nie dodaje integracji ani automatyzacji.
 - Import projektów z dysku: skan folderów z repozytoriami Git, podgląd i wybór; status projektu wybiera użytkownik.

@@ -121,6 +121,16 @@ export function sprawdzStanGitHub(wartosc: unknown): wartosc is StanGitHub {
     && typeof wartosc.komunikat === 'string' && (wartosc.ponowPo === undefined || czas(wartosc.ponowPo)) && (wartosc.tozsamosc === undefined || sprawdzTozsamoscGitHub(wartosc.tozsamosc))
     && (wartosc.status !== 'POLACZONE' || (!!wartosc.tozsamosc && !!wartosc.ostatniaObserwacja));
 }
+/** Ostatni odczyt, jeśli się nie udał. Po usunięciu adresu lub zmianie dostawcy zapisany stan dotyczy nieistniejącego już połączenia. */
+export function nieudanyOdczytGitHub(repo: PolaczenieRepozytorium): StanGitHub | null {
+  const nieudany = repo.dostawca === 'GITHUB' && !!repo.adresZdalny && !!repo.github && ['BLAD', 'BRAK_DOSTEPU', 'NIEZNALEZIONE', 'LIMIT', 'OFFLINE'].includes(repo.github.status);
+  return nieudany ? repo.github! : null;
+}
+/** Stan synchronizacji po ręcznej edycji metadanych. Bez potwierdzonej tożsamości dotyczy tylko adresu, pod którym go odczytano. */
+export function stanGitHubPoEdycji(poprzednie: PolaczenieRepozytorium | null, dostawca: string, adres: string): StanGitHub | undefined {
+  const zachowany = poprzednie?.github?.tozsamosc || (poprzednie?.dostawca === dostawca && poprzednie.adresZdalny === adres);
+  return zachowany ? poprzednie?.github : undefined;
+}
 export function statusPolaczenia(repo: PolaczenieRepozytorium, teraz: number): StatusGitHub {
   if (!repo.adresZdalny || repo.dostawca !== 'GITHUB') return 'NIEPOLACZONE';
   if (!repo.github) return 'GOTOWE';

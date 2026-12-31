@@ -12,6 +12,7 @@ import type { DaneKopii } from '../domain/kopieZapasowe';
 import type { OperacjaRepozytorium } from '../domain/kontekstRepozytorium';
 import { SprawdzStanProjektu } from '../features/projekty/SprawdzStanProjektu';
 import { StanTeraz } from './WymagaUwagi';
+import { tonStatusuProjektu } from '../shared/tonStatusu';
 import { EtykietaStatusu, PrzyciskAkcji } from '../shared/Komponenty';
 
 export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje, wykonajRealizacje, obrazyProjektow, dane, wykonajRepozytorium }: {
@@ -29,12 +30,12 @@ export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje
   const [edycjaPunktu, ustawEdycjePunktu] = useState(false);
   if (!projekt) return <><h1>Nie znaleziono projektu</h1><Link to="/projekty">Wróć do projektów</Link></>;
 
-  async function archiwizuj() {
+  async function zmienArchiwum(rodzaj: 'archiwizacja' | 'przywrocenie') {
     if (!projekt) return;
     ustawBlad('');
     ustawArchiwizowanie(true);
-    try { await zmienProjekt(projekt.id, { rodzaj: 'archiwizacja' }); }
-    catch { ustawBlad('Nie udało się zarchiwizować projektu. Spróbuj ponownie.'); }
+    try { await zmienProjekt(projekt.id, rodzaj === 'archiwizacja' ? { rodzaj } : { rodzaj, zarchiwizowano: projekt.zarchiwizowano ?? '' }); }
+    catch { ustawBlad(`Nie udało się ${rodzaj === 'archiwizacja' ? 'zarchiwizować projektu' : 'przywrócić projektu z archiwum'}. Odśwież stronę i spróbuj ponownie.`); }
     finally { ustawArchiwizowanie(false); }
   }
 
@@ -50,8 +51,9 @@ export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje
       <Link to={`/projekty/${projekt.id}/korekty`}>Korekty i rewizje planu</Link>
       <Link to={`/projekty/${projekt.id}/repozytoria`}>Repozytoria i generator kontekstu</Link>
     </nav>
-    <p><EtykietaStatusu ton={projekt.zarchiwizowano ? 'neutralny' : projekt.status === 'ACTIVE' ? 'sukces' : projekt.status === 'PAUSED' ? 'ostrzezenie' : 'akcent'}>{statusyProjektu[projekt.status]}</EtykietaStatusu></p>
+    <p><EtykietaStatusu ton={tonStatusuProjektu(projekt)}>{statusyProjektu[projekt.status]}</EtykietaStatusu></p>
     {projekt.zarchiwizowano && <p role="status">Projekt archiwalny od {formatujDate(projekt.zarchiwizowano)}. Dane i historia zostały zachowane.</p>}
+    {projekt.zarchiwizowano && <p><PrzyciskAkcji onClick={() => void zmienArchiwum('przywrocenie')} disabled={archiwizowanie}>{archiwizowanie ? 'Przywracanie…' : 'Przywróć z archiwum'}</PrzyciskAkcji></p>}
     <p className="surowy-wpis">{projekt.opis || 'Brak opisu.'}</p>
     <p>Ostatnia aktywność: {formatujDate(projekt.ostatniaAktywnosc)}</p>
     <small>Utworzono: {formatujDate(projekt.utworzono)} · Zaktualizowano: {formatujDate(projekt.zaktualizowano)}</small>
@@ -76,7 +78,7 @@ export function Projekt({ projekty, zdarzenia, zmienProjekt, realizacja, decyzje
         await zmienProjekt(projekt.id, { rodzaj: 'edycja', dane });
         ustawEdycje(false);
       }} />}
-      {!edycja && <p><PrzyciskAkcji wariant="niebezpieczny" onClick={archiwizuj} disabled={archiwizowanie}>{archiwizowanie ? 'Archiwizowanie…' : 'Archiwizuj projekt'}</PrzyciskAkcji></p>}
+      {!edycja && <p><PrzyciskAkcji wariant="niebezpieczny" onClick={() => void zmienArchiwum('archiwizacja')} disabled={archiwizowanie}>{archiwizowanie ? 'Archiwizowanie…' : 'Archiwizuj projekt'}</PrzyciskAkcji></p>}
     </>}
     {blad && <p role="alert">{blad}</p>}
     <PanelRealizacji projekt={projekt} realizacja={realizacja} decyzje={decyzje} wykonaj={wykonajRealizacje} />

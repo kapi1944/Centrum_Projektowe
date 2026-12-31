@@ -107,3 +107,32 @@ export interface WynikSkanu {
   repozytoria: ZnalezioneRepozytorium[];
   ostrzezenia: string[];
 }
+
+// Rejestr zadań agentów (`zadania/*.json`) odczytany z gałęzi lokalnych i ostatnio pobranych z origin. Tylko odczyt, bez sieci.
+export type WynikKontroliZadania = 'PASS' | 'FAIL' | 'BLOCKED' | 'NOT_TESTED';
+export interface KontrolaZadania { opis: string; wynik: WynikKontroliZadania }
+export interface ZadanieAgenta {
+  id: string;
+  tytul: string;
+  status: 'PLANOWANE' | 'W_TOKU' | 'RECENZJA' | 'ZABLOKOWANE' | 'ZAKONCZONE' | 'ANULOWANE';
+  ryzyko: 'R0' | 'R1' | 'R2' | 'R3';
+  agent: string;
+  rola: string;
+  galaz: string | null;
+  zakres: string[];
+  zaleznosci: string[];
+  kryteria: KontrolaZadania[];
+  testy: KontrolaZadania[];
+  recenzja: { recenzent: string; wynik: string } | null;
+  blokady: string[];
+  decyzje: string[];
+  nastepneKroki: string[];
+  pr: number | null;
+  ostatnieZdarzenie: { czas: string; zdarzenie: string };
+  czekaNaScalenie: boolean;
+}
+export type RejestrZadanAgentow =
+  // `katalogGit` jest wspólny dla wszystkich worktree jednego repozytorium, więc rozpoznaje powtórzony rejestr.
+  | { status: 'ODCZYTANO'; katalogGit: string; zadania: ZadanieAgenta[]; uwagi: string[]; czas: string }
+  | { status: 'BRAK_REJESTRU' }
+  | { status: 'BLAD'; komunikat: string };

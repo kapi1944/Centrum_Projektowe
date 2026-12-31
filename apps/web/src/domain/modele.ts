@@ -79,7 +79,7 @@ export interface KontekstZapisu {
 
 export type PunktPowrotu = Pick<DaneProjektu, 'ostatnioPracowanoNad' | 'podsumowanieAktualnegoStanu' | 'nastepnyKrok'>;
 
-export type ZmianaProjektu = { rodzaj: 'edycja'; dane: DaneProjektu } | { rodzaj: 'archiwizacja' }
+export type ZmianaProjektu = { rodzaj: 'edycja'; dane: DaneProjektu } | { rodzaj: 'archiwizacja' } | { rodzaj: 'przywrocenie'; zarchiwizowano: string }
   | { rodzaj: 'punktPowrotu'; dane: PunktPowrotu };
 
 export type AkcjaWpisu = { rodzaj: 'przypisanie'; projektId: string }

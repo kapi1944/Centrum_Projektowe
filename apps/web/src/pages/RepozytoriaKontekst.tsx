@@ -1,5 +1,5 @@
 import { synchronizujRepozytorium as synchronizuj } from '../infrastructure/synchronizacjaGitHubWspolna';
-import { statusPolaczenia, statusyGitHub, type ZakresGitHub } from '../domain/synchronizacjaGitHub';
+import { stanGitHubPoEdycji, statusPolaczenia, statusyGitHub, type ZakresGitHub } from '../domain/synchronizacjaGitHub';
 import { PanelInteligencjiGitHub } from './PanelInteligencjiGitHub';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -62,8 +62,10 @@ function SynchronizacjaGitHub({ repo, dane, projektId, wykonaj }: { repo: Polacz
   const status = zapis.zajety ? 'SPRAWDZANIE' : statusPolaczenia(repo, teraz);
   function uruchom(zakres?: ZakresGitHub) {
     void zapis.zapisz(async () => {
-      kontroler.current = new AbortController();
-      await synchronizuj(repo, dane, wykonaj, kontroler.current.signal, zakres);
+      const { signal } = kontroler.current = new AbortController();
+      let zapisano = false;
+      await synchronizuj(repo, dane, async (operacja) => { await wykonaj(operacja); zapisano = true; }, signal, zakres);
+      if (signal.aborted && !zapisano) throw new Error('Anulowano. Zachowano poprzedni stan.');
       ustawTeraz(Date.now());
     });
   }
@@ -152,7 +154,8 @@ function FormularzRepozytorium({ dane, projektId, poczatkowy, wykonaj, zamknij }
     const formularz = new FormData(zdarzenie.currentTarget);
     const tekst = (pole: string) => String(formularz.get(pole) ?? '').trim();
     const czas = new Date().toISOString();
-    const rekord: PolaczenieRepozytorium = { ...(poczatkowy?.github ? { github: poczatkowy.github } : {}), id, projektIds: [...wybraneProjekty].sort(), nazwa: tekst('nazwa'), rodzaj: tekst('rodzaj') as PolaczenieRepozytorium['rodzaj'], dostawca: poczatkowy?.github?.tozsamosc ? 'GITHUB' : tekst('dostawca') as PolaczenieRepozytorium['dostawca'],
+    const github = stanGitHubPoEdycji(poczatkowy, tekst('dostawca'), tekst('adres'));
+    const rekord: PolaczenieRepozytorium = { ...(github ? { github } : {}), id, projektIds: [...wybraneProjekty].sort(), nazwa: tekst('nazwa'), rodzaj: tekst('rodzaj') as PolaczenieRepozytorium['rodzaj'], dostawca: poczatkowy?.github?.tozsamosc ? 'GITHUB' : tekst('dostawca') as PolaczenieRepozytorium['dostawca'],
       ...(tekst('adres') ? { adresZdalny: tekst('adres') } : {}), ...(tekst('sciezka') ? { sciezkaLokalna: tekst('sciezka') } : {}), ...(tekst('galaz') ? { domyslnaGalaz: tekst('galaz') } : {}),
       weryfikacja: poczatkowy?.github?.tozsamosc ? poczatkowy.weryfikacja : tekst('weryfikacja') as PolaczenieRepozytorium['weryfikacja'], notatka: tekst('notatka'), utworzono: poczatkowy?.utworzono ?? czas, zaktualizowano: czas, wersja: (poczatkowy?.wersja ?? 0) + 1 };
     void zapis.zapisz(async () => { await wykonaj({ rodzaj: 'zapisz', rekord, oczekiwanaWersja: poczatkowy?.wersja ?? null }); zamknij(); });
