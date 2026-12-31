@@ -208,6 +208,21 @@ describe('Wybiórczy ContextPack bez sieci i zapisu domeny', () => {
     expect(pakiet.zrodla).toEqual([]); expect(pakiet.aktualnaMigawka.aktualneCele).toEqual([]);
     expect(eksportujJson(pakiet)).not.toContain('Ukryta treść'); expect(eksportujJson(pakiet)).not.toContain('Błąd zapisu');
   });
+  it('opisuje rzeczywiste pochodzenie stanu repozytorium i nieudany odczyt', () => {
+    const dane = daneProjektu();
+    const niepewnosci = (zmiana: Partial<WyborKontekstu> = {}) => generujPakietKontekstu(dane, wybor(zmiana), czas).niepewnosci.join('\n');
+    expect(niepewnosci()).toContain('nie pochodzi z GitHub API');
+    expect(niepewnosci({ repozytoriumId: undefined, dowodIds: [] })).toContain('Nie wybrano repozytorium');
+    const sha = 'a'.repeat(40);
+    const tozsamosc = { identyfikator: 1, wlasciciel: 'przyklad', nazwa: 'repo1', adres: 'https://github.com/przyklad/repo1', domyslnaGalaz: 'main', widocznosc: 'public' as const, archiwalne: false };
+    dane.polaczeniaRepozytoriow[0] = { ...polaczenie(), weryfikacja: 'GITHUB_API', github: { tozsamosc, status: 'LIMIT', ostatniaProba: pozniej, ostatniaObserwacja: czas, komunikat: 'Poczekaj.' } };
+    dane.migawkiRepozytoriow = [obserwacja('snapshot1', { commitSha: sha, zrodlo: 'GITHUB_API', weryfikacja: 'GITHUB_API', github: { tozsamosc, commity: [{ sha, opis: 'Zmiana', czas }], galezie: [{ nazwa: 'main', sha }], ograniczoneGalezie: false } })];
+    dane.dowody = [];
+    const opis = niepewnosci({ dowodIds: [] });
+    expect(opis).toContain(`odczytano z GitHub API ${czas}`);
+    expect(opis).toContain(`(${pozniej}) nie powiodła się: Limit API`);
+    expect(opis).not.toContain('nie pochodzi z GitHub API');
+  });
   it('Markdown i JSON są deterministyczne także po przestawieniu danych i wyboru', () => {
     const dane = daneProjektu(); const pierwszy = generujPakietKontekstu(dane, wybor({ decyzjaIds: ['d1', 'd3'] }), czas);
     Object.values(dane).forEach((rekordy) => rekordy.reverse());

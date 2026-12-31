@@ -67,6 +67,15 @@ describe('Repozytorium IndexedDB', () => {
     expect(await repozytorium.pobierzZdarzenia()).toHaveLength(3);
     await expect(repozytorium.zmienProjekt(projekt.id, { rodzaj: 'edycja', dane: { ...projekt, nazwa: 'Zmiana' } }, kontekst())).rejects.toThrow('zarchiwizowany');
     await expect(repozytorium.dodajWpis({ ...wpis, id: 'w2' }, kontekst())).rejects.toThrow('zarchiwizowany');
+    // Przywrócenie odblokowuje zapis, a kopia w niezmienionym formacie zachowuje całą historię.
+    await repozytorium.zmienProjekt(projekt.id, { rodzaj: 'przywrocenie' }, kontekst('2026-10-08T13:00:00Z'));
+    await repozytorium.dodajWpis({ ...wpis, id: 'w2' }, kontekst());
+    const kopia = await repozytorium.eksportujKopie();
+    expect(kopia.schemaVersion).toBe(5);
+    const odtworzone = utworzRepozytoriumIndexedDb(crypto.randomUUID());
+    await odtworzone.importujKopie(kopia, 'zastap', true);
+    expect((await odtworzone.pobierzProjekty())[0].zarchiwizowano).toBeNull();
+    expect(await odtworzone.pobierzZdarzenia()).toHaveLength(5);
   });
 
   it('wycofuje zmianę projektu i zapis wpisu, gdy zdarzenie ma zajęty identyfikator', async () => {

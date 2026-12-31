@@ -1,7 +1,8 @@
 import type { DaneKopii } from './kopieZapasowe';
 import type { Projekt } from './modele';
 import type { Decyzja } from './ustalenia';
-import type { Blokada, ElementPracy, OtwartePytanie } from './realizacja';
+import { porownajPriorytet, type Blokada, type ElementPracy, type OtwartePytanie } from './realizacja';
+import { nieudaneStatusyGitHub, statusyGitHub } from './synchronizacjaGitHub';
 
 export const typyUwagi = {
   BLOCKER: 'Bloker', DECISION_REQUIRED: 'Potrzebna decyzja', STALE_DECISION: 'Nieaktualna decyzja',
@@ -57,7 +58,7 @@ export function wyliczStanProjektu(dane: DaneKopii, projekt: Projekt): ObrazProj
     && ['SUPERSEDED', 'REJECTED'].includes(decyzja.status))).map((id) => odnosnik(`${rekord.id}:${id}`, `${rekord.tytul} — powiązana decyzja już nie obowiązuje`)));
   const sugerowane = projekt.nastepnyKrok.trim() ? [odnosnik(projekt.id, projekt.nastepnyKrok)]
     : praca.filter((rekord) => ['TODO', 'IN_PROGRESS'].includes(rekord.status))
-      .sort((lewy, prawy) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 }[lewy.priorytet ?? 'MEDIUM']) - ({ HIGH: 0, MEDIUM: 1, LOW: 2 }[prawy.priorytet ?? 'MEDIUM']))
+      .sort(porownajPriorytet)
       .slice(0, 1).map((rekord) => odnosnik(rekord.id, rekord.tytul));
   const tresc = { podsumowanie: projekt.podsumowanieAktualnegoStanu, aktualneCele: projekt.opis.trim() ? [projekt.opis] : [],
     aktywneOgraniczenia: ograniczenia, aktywneDecyzje, otwartePytania: pytania, blokery, aktualnaPraca: praca,
@@ -99,6 +100,14 @@ export function wyliczStanProjektu(dane: DaneKopii, projekt: Projekt): ObrazProj
       && dane.przebiegiAnaliz.some((przebieg) => przebieg.id === rekord.id && przebieg.preferred)))) dodaj('REVIEW_REQUIRED', analiza.id,
         'Analiza wpisu wymaga rozstrzygnięcia', 'Zweryfikuj lub zastosuj aktualną analizę.', 'Preferowana analiza nie została zastosowana.', analiza.utworzono,
         [odnosnik(analiza.id, 'Zweryfikuj analizę', '/inbox')]);
+    for (const repo of uporzadkuj(dane.polaczeniaRepozytoriow.filter((rekord) => rekord.projektIds.includes(projekt.id)))) {
+      const github = repo.github;
+      if (!github || !nieudaneStatusyGitHub.includes(github.status)) continue;
+      // Limit API i brak sieci mijają same, więc nie konkurują z błędami wymagającymi poprawki.
+      dodaj('FAILED_INTEGRATION', repo.id, `Nie odświeżono danych z GitHuba: ${repo.nazwa}`, github.komunikat,
+        `Ostatnia synchronizacja zakończyła się stanem „${statusyGitHub[github.status]}”. Widoczne dane mogą być nieaktualne.`, github.ostatniaProba,
+        [odnosnik(repo.id, 'Otwórz repozytoria', `${adresProjektu}/repozytoria`)], ['LIMIT', 'OFFLINE'].includes(github.status) ? 'LOW' : 'MEDIUM');
+    }
     if (!sugerowane.length) dodaj('MISSING_NEXT_STEP', projekt.id, 'Brak następnego kroku', 'Uzupełnij punkt powrotu lub dodaj pracę do wykonania.',
       'Punkt powrotu nie zawiera następnego kroku i nie ma pracy w statusie „Do zrobienia” ani „W toku”.', wygenerowano, [odnosnik(projekt.id, 'Ustal następny krok')]);
   }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Projekt } from '../../domain/modele';
 import {
-  priorytetyPracy, statusyBlokady, statusyEtapu, statusyObszaru, statusyPracy, statusyPytania, typyPracy, wagiBlokady,
+  porownajPriorytet, priorytetyPracy, statusyBlokady, statusyEtapu, statusyObszaru, statusyPracy, statusyPytania, typyPracy, wagiBlokady,
   type ElementPracy, type OperacjaRealizacji, type StanRealizacji, type PochodzenieAnalizy,
 } from '../../domain/realizacja';
 import type { Decyzja } from '../../domain/ustalenia';
@@ -11,9 +11,8 @@ import { FormularzRealizacji, type EdycjaRealizacji } from './FormularzRealizacj
 export function PunktRealizacji({ projektId, realizacja }: { projektId: string; realizacja: StanRealizacji }) {
   const blokady = realizacja.blokady.filter((blokada) => blokada.projektId === projektId && blokada.status === 'ACTIVE');
   const pytania = realizacja.pytania.filter((pytanie) => pytanie.projektId === projektId && pytanie.status === 'OPEN');
-  const kolejnoscPriorytetow = { HIGH: 0, MEDIUM: 1, LOW: 2 };
   const prace = realizacja.elementyPracy.filter((praca) => praca.projektId === projektId && !['DONE', 'ABANDONED'].includes(praca.status))
-    .sort((lewa, prawa) => (kolejnoscPriorytetow[lewa.priorytet ?? 'LOW'] - kolejnoscPriorytetow[prawa.priorytet ?? 'LOW']) || lewa.utworzono.localeCompare(prawa.utworzono)).slice(0, 5);
+    .sort((lewa, prawa) => porownajPriorytet(lewa, prawa) || lewa.utworzono.localeCompare(prawa.utworzono)).slice(0, 5);
   return <>
     <h3>Aktywne blokady</h3>
     {blokady.length ? <ul>{blokady.map((blokada) => <li key={blokada.id}><a href={`#blokada-${blokada.id}`}>{blokada.tytul}</a> · {wagiBlokady[blokada.waga]}</li>)}</ul> : <p>Brak aktywnych blokad.</p>}

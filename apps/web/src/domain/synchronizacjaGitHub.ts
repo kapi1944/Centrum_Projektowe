@@ -25,6 +25,8 @@ export interface OdczytGitHub {
   tozsamosc: TozsamoscGitHub; commity: CommitRepozytorium[];
   galezie: { nazwa: string; sha: string }[]; ograniczoneGalezie: boolean;
 }
+/** Stany po nieudanym odczycie; zapisuje je synchronizacja razem z komunikatem dla użytkownika. */
+export const nieudaneStatusyGitHub: readonly StatusGitHub[] = ['BLAD', 'BRAK_DOSTEPU', 'NIEZNALEZIONE', 'LIMIT', 'OFFLINE'];
 export interface StanGitHub {
   tozsamosc?: TozsamoscGitHub; status: StatusGitHub; ostatniaProba: string;
   ostatniaObserwacja?: string; komunikat: string; ponowPo?: string;

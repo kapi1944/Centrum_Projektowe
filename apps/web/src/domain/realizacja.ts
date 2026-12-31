@@ -10,6 +10,11 @@ export const typyPracy = {
 } as const;
 export const statusyPracy = { TODO: 'Do zrobienia', IN_PROGRESS: 'W toku', WAITING: 'Oczekuje', BLOCKED: 'Zablokowane', DONE: 'Zakończone', ABANDONED: 'Porzucone' } as const;
 export const priorytetyPracy = { LOW: 'Niski', MEDIUM: 'Średni', HIGH: 'Wysoki' } as const;
+/** Kolejność według priorytetu; praca bez priorytetu jest traktowana jak średnia. */
+export function porownajPriorytet(lewa: { priorytet?: keyof typeof priorytetyPracy }, prawa: { priorytet?: keyof typeof priorytetyPracy }): number {
+  const kolejnosc = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+  return kolejnosc[lewa.priorytet ?? 'MEDIUM'] - kolejnosc[prawa.priorytet ?? 'MEDIUM'];
+}
 export const statusyPytania = { OPEN: 'Otwarte', ANSWERED: 'Z odpowiedzią', DISMISSED: 'Odrzucone' } as const;
 export const statusyBlokady = { ACTIVE: 'Aktywna', RESOLVED: 'Rozwiązana', DISMISSED: 'Odrzucona' } as const;
 export const wagiBlokady = { LOW: 'Niska', MEDIUM: 'Średnia', HIGH: 'Wysoka', CRITICAL: 'Krytyczna' } as const;

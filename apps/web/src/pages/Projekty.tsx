@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { statusyProjektu, type DaneProjektu, type Projekt } from '../domain/modele';
 import { FormularzProjektu } from '../features/projekty/FormularzProjektu';
 import { formatujDate } from '../shared/formatujDate';
+import { tonStatusuProjektu } from '../shared/tonStatusu';
 import { EtykietaStatusu, NaglowekSekcji, PustyStan } from '../shared/Komponenty';
 
 const pusteDane: DaneProjektu = {
@@ -22,7 +23,7 @@ export function Projekty({ projekty, dodajProjekt }: {
     }} />
     {projekty.length === 0 ? <PustyStan>Brak projektów. Dodaj pierwszy projekt powyżej.</PustyStan> : <ul className="lista-rekordow karty-projektow">{projekty.map((projekt) => <li key={projekt.id}>
       <h2><Link to={`/projekty/${projekt.id}`}>{projekt.nazwa}</Link></h2>
-      <p><EtykietaStatusu ton={projekt.zarchiwizowano ? 'neutralny' : projekt.status === 'ACTIVE' ? 'sukces' : projekt.status === 'PAUSED' ? 'ostrzezenie' : 'akcent'}>{statusyProjektu[projekt.status]}{projekt.zarchiwizowano ? ' · Archiwalny' : ''}</EtykietaStatusu></p>
+      <p><EtykietaStatusu ton={tonStatusuProjektu(projekt)}>{statusyProjektu[projekt.status]}{projekt.zarchiwizowano ? ' · Archiwalny' : ''}</EtykietaStatusu></p>
       <p>{projekt.opis || 'Brak opisu.'}</p>
       <small>Ostatnia aktywność: {formatujDate(projekt.ostatniaAktywnosc)}</small>
     </li>)}</ul>}

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { pusteDaneKopii, type DaneKopii } from './kopieZapasowe';
 import { utworzProjekt, utworzWpis } from './operacje';
 import { wykonajKorekte, type DaneKorekty } from './korekty';
-import { wykonajRealizacje } from './realizacja';
+import { porownajPriorytet, wykonajRealizacje } from './realizacja';
+import type { StatusGitHub } from './synchronizacjaGitHub';
 import { wykonajOperacjeUstalen } from './ustalenia';
 import { utworzProjektorStanu, wyliczStanProjektu } from './stanProjektu';
 import { utworzRepozytoriumIndexedDb } from '../infrastructure/repozytoriumIndexedDb';
@@ -157,6 +158,22 @@ describe('Deterministyczny aktualny stan projektu', () => {
     const po = obraz((await repozytorium.eksportujKopie()).data);
     expect(po.migawka.aktualneCele).toEqual(['Cel po transakcji']);
     expect(po.uwaga.some((rekord) => rekord.typ === 'REVIEW_REQUIRED')).toBe(false);
+  });
+  it('zgłasza nieudaną synchronizację GitHub tylko w projektach repozytorium i usuwa ją po udanej', () => {
+    const dane = przygotuj();
+    const zeStanem = (status: StatusGitHub) => { dane.polaczeniaRepozytoriow = [{ id: 'r1', projektIds: ['p1'], nazwa: 'Aplikacja', rodzaj: 'APLIKACJA', dostawca: 'GITHUB', weryfikacja: 'NIEZWERYFIKOWANE',
+      utworzono: czas, zaktualizowano: pozniej, notatka: '', wersja: 2, github: { status, ostatniaProba: pozniej, komunikat: 'Szczegóły próby.' } }]; };
+    const bledy = (projekt = dane.projekty[0]) => wyliczStanProjektu(dane, projekt).uwaga.filter((rekord) => rekord.typ === 'FAILED_INTEGRATION');
+    for (const [status, waga] of [['BLAD', 'MEDIUM'], ['BRAK_DOSTEPU', 'MEDIUM'], ['NIEZNALEZIONE', 'MEDIUM'], ['LIMIT', 'LOW'], ['OFFLINE', 'LOW']] as const) {
+      zeStanem(status);
+      expect(bledy()).toMatchObject([{ waga, opis: 'Szczegóły próby.', utworzono: pozniej, odnosnikiZrodel: [{ adres: '/projekty/p1/repozytoria' }] }]);
+      expect(bledy(dane.projekty[1])).toEqual([]);
+    }
+    zeStanem('POLACZONE');
+    expect(bledy()).toEqual([]);
+  });
+  it('praca bez priorytetu jest przed niską, a po wysokiej', () => {
+    expect((['LOW', undefined, 'HIGH'] as const).map((priorytet) => ({ priorytet })).sort(porownajPriorytet).map((rekord) => rekord.priorytet)).toEqual(['HIGH', undefined, 'LOW']);
   });
   it('wycisza uwagę dla projektów archiwalnych i zakończonych', () => {
     const dane = przygotuj(); dane.projekty[0].status = 'COMPLETED';

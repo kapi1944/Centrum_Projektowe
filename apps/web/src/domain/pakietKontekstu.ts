@@ -3,6 +3,7 @@ import { wyliczStanProjektu, type MigawkaProjektu, type OdnosnikStanu } from './
 import { statusyProjektu, type Projekt } from './modele';
 import { statusyDecyzji, type Decyzja } from './ustalenia';
 import { statusyPracy, type ElementPracy, type OtwartePytanie, type Blokada } from './realizacja';
+import { nieudaneStatusyGitHub, statusyGitHub } from './synchronizacjaGitHub';
 import { magazynyZrodel, ostatniaMigawka, pochodzeniaDowodu, sprawdzBrakSekretow, stanyWeryfikacji, zrodlaObserwacji, typyZrodelDowodu, type PolaczenieRepozytorium, type MigawkaRepozytorium, type Dowod } from './kontekstRepozytorium';
 
 export interface WyborKontekstu {
@@ -46,6 +47,17 @@ export function adresZrodla(dane: DaneKopii, typ: Dowod['typZrodla'], id: string
   }
   if (typ === 'REPOSITORY' || typ === 'REPOSITORY_SNAPSHOT') return `${projekt}/repozytoria`;
   return `${projekt}#${{ WORK_ITEM: 'praca', QUESTION: 'pytanie', BLOCKER: 'blokada' }[typ as 'WORK_ITEM' | 'QUESTION' | 'BLOCKER']}-${encodeURIComponent(id)}`;
+}
+function opiszPochodzenieRepozytorium(repo: PolaczenieRepozytorium | undefined, migawka: MigawkaRepozytorium | undefined): string[] {
+  if (!repo) return ['Nie wybrano repozytorium, więc pakiet nie opisuje stanu kodu.'];
+  const github = repo.github;
+  return [
+    migawka?.zrodlo === 'GITHUB_API'
+      ? `Stan repozytorium odczytano z GitHub API ${migawka.zaobserwowano}. Późniejsze zmiany nie są ujęte.`
+      : 'Stan repozytorium nie pochodzi z GitHub API. GitHub nie potwierdził żadnego commitu tego repozytorium.',
+    ...(github && nieudaneStatusyGitHub.includes(github.status)
+      ? [`Ostatnia próba odczytu z GitHuba (${github.ostatniaProba}) nie powiodła się: ${statusyGitHub[github.status]}.`] : []),
+  ];
 }
 export function generujPakietKontekstu(dane: DaneKopii, wybor: WyborKontekstu, wygenerowano: string): PakietKontekstu {
   const projekt = dane.projekty.find((projekt) => projekt.id === wybor.projektId);
@@ -109,7 +121,7 @@ export function generujPakietKontekstu(dane: DaneKopii, wybor: WyborKontekstu, w
     cel: wybor.cel.trim(), ograniczenia, wygenerowano,
     niepewnosci: [
       'Stan projektu pochodzi z lokalnych zapisów i zatwierdzeń. Nie jest automatycznym dowodem stanu kodu.',
-      'Brak połączenia z GitHub API. Żaden commit nie został automatycznie zweryfikowany przez GitHub.',
+      ...opiszPochodzenieRepozytorium(repo, migawkaRepo),
       'Brak kanonicznego modelu dokumentów; lista dokumentów jest pusta.',
       'Korekty opisują historyczne zastosowania; obecne ustalenia wynikają z aktualnej migawki.',
       ...(repo && !migawkaRepo ? ['Repozytorium nie ma zarejestrowanej obserwacji.'] : []),
