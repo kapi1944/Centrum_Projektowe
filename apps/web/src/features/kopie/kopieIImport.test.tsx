@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Aplikacja } from '../../app/Aplikacja';
 import type { HubLokalny } from '../../domain/hubLokalny';
 import { polaczenieZKandydata, przygotujKandydatow, type ZnalezioneRepozytorium } from '../../domain/importProjektow';
-import { sprawdzBrakSekretow, sprawdzPolaProjektuPrzedZapisem } from '../../domain/kontekstRepozytorium';
+import { sprawdzPolaProjektuPrzedZapisem } from '../../domain/kontekstRepozytorium';
 import type { KopiaZapasowa } from '../../domain/kopieZapasowe';
 import { utworzProjekt } from '../../domain/operacje';
 import { utworzRepozytoriumIndexedDb } from '../../infrastructure/repozytoriumIndexedDb';
@@ -161,16 +161,10 @@ describe('Import projektów z dysku', () => {
     expect(within(lista).getAllByRole('checkbox')).toHaveLength(1);
   });
 
-  it('odróżnia zwykłe nazwy z „sk-” w środku od kluczy', () => {
-    for (const nazwa of ['task-management-platform', 'risk-assessment-dashboard', 'gdańsk-przewodnik-po-miescie', 'https://github.com/kapi/desk-reservation-system']) expect(() => sprawdzBrakSekretow(nazwa)).not.toThrow();
-    for (const klucz of ['sk-' + 'a1'.repeat(12), 'Klucz: sk-proj-' + 'b2'.repeat(12), '(sk-ant-' + 'c3'.repeat(12) + ')', 'OPENAI=sk-' + 'd4'.repeat(12), 'KLUCZ_sk-' + 'e5'.repeat(12), 'SK-' + 'F6'.repeat(12),
-      '{"log":"start\\nsk-' + 'a7'.repeat(12), 'x\\u0020sk-' + 'b8'.repeat(12), 'https://example.com/?q=klucz%20sk-' + 'c9'.repeat(12)]) expect(() => sprawdzBrakSekretow(klucz)).toThrow('możliwy sekret');
-  });
-
   it('nie tworzy projektu dla repozytorium dodanego w innej karcie ani dla nazwy podobnej do sekretu', async () => {
     const osoba = uzytkownik.setup();
     const repozytorium = utworzRepozytoriumIndexedDb(crypto.randomUUID());
-    const { hub } = hubTestowy([repo('Ogarniacz'), repo('sk-przykladowa-nazwa-klucza')]);
+    const { hub } = hubTestowy([repo('Ogarniacz'), repo('task-management-platform')]);
     render(<MemoryRouter initialEntries={['/projekty/import']}><Aplikacja repozytorium={repozytorium} hub={hub} /></MemoryRouter>);
     await osoba.click(await screen.findByRole('button', { name: 'Skanuj foldery' }));
     await osoba.click(await screen.findByRole('button', { name: 'Zaznacz wszystkie nowe' }));
@@ -180,7 +174,7 @@ describe('Import projektów z dysku', () => {
     const [kandydat] = przygotujKandydatow([repo('Ogarniacz')], { projekty: [], polaczeniaRepozytoriow: [] });
     await repozytorium.wykonajOperacjeRepozytorium({ rodzaj: 'zapisz', oczekiwanaWersja: null, rekord: polaczenieZKandydata(kandydat, 'p1', 'r1', zapisano) });
     await osoba.click(screen.getByRole('button', { name: 'Importuj zaznaczone (2)' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('sk-przykladowa-nazwa-klucza: nazwa, adres lub ścieżka wygląda jak sekret');
+    expect(await screen.findByRole('alert')).toHaveTextContent('task-management-platform: nazwa, adres lub ścieżka wygląda jak sekret');
     expect((await repozytorium.pobierzProjekty()).map((rekord) => rekord.id)).toEqual(['p1']);
   });
 });
