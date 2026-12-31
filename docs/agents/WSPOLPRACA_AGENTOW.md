@@ -4,13 +4,15 @@ Przyjęte przez użytkownika 2026-12-31. Zasady skrócone są w [AGENTS.md](../.
 
 ## Przebieg zadania
 
-1. **Przegląd.** `git fetch origin`, potem `npm run zadania -- przeglad`. Polecenie czyta zadania ze wszystkich gałęzi lokalnych i origin, więc pokazuje też prace jeszcze niescalone.
-2. **Rezerwacja.** Utwórz worktree i gałąź, dodaj `zadania/<ID>.json` ze statusem `W_TOKU`, zrób commit. Gdy pracują też agenci poza tym komputerem, wypchnij gałąź od razu; wtedy widzą rezerwację.
+1. **Przegląd.** `git fetch origin`, potem `npm run zadania -- przeglad`. Polecenie czyta zadania ze wszystkich gałęzi lokalnych i origin, więc pokazuje też prace jeszcze niescalone i zajęte przez nie pliki.
+2. **Rezerwacja.** Utwórz worktree i gałąź, dodaj `zadania/<ID>.json` ze statusem `W_TOKU`, zrób commit. Gdy pracują też agenci poza tym komputerem, wypchnij gałąź od razu; wtedy widzą rezerwację. Po commicie uruchom `przeglad` jeszcze raz: dopiero teraz porównuje Twój zakres z cudzymi. Przy kolizji nie zaczynaj.
    `git worktree add C:\GitHub\worktrees\<id> -b <agent>/<ID>-<zakres> origin/main`
 3. **Praca** tylko w zarezerwowanych plikach. Nowy plik spoza zakresu wymaga najpierw rozszerzenia rezerwacji i ponownego przeglądu.
 4. **Kontrole i recenzja** według ryzyka.
-5. **Zamknięcie.** Wpisz wyniki kryteriów i testów, recenzję, status `ZAKONCZONE`, a potem PR i scalenie po zielonym `quality`.
+5. **Zamknięcie.** Wpisz wyniki kryteriów i testów, recenzję, status `ZAKONCZONE` i scal PR po zielonym `quality`. `ZAKONCZONE` znaczy „gotowe do scalenia”; dowodem scalenia jest obecność pliku na `main`. PR można otworzyć wcześniej, ale do zamknięcia zadania kontrola `zasady` będzie czerwona. Ukończonego zadania nie otwiera się ponownie: dalsza praca dostaje nowe ID.
 6. **Sprzątanie.** Zdalną gałąź usuwa GitHub. Worktree usuń przez `git worktree remove <ścieżka>` bez `--force`: Git odmówi, gdy są niezapisane zmiany. Lokalną gałąź usuwa się wyłącznie przez `git branch -d`, które odmawia dla niescalonej. W Claude Code strażnik blokuje usuwanie gałęzi, więc robi to użytkownik.
+
+Obszary wspólne to zależności npm (każdy `package.json`), konfiguracja globalna (`.github`, `.claude`, `.agents`, `AGENTS.md`, `CLAUDE.md`), schemat danych i `packages/contracts`. Zajmuje je naraz jedno zadanie i musi wymienić taki plik w zakresie wprost; samo `apps/hub/**` nie wystarcza do zmiany `apps/hub/package.json`.
 
 Zadania niezależne (rozłączne zakresy, brak zależności) prowadź równolegle. Zadanie zależne startuje dopiero, gdy poprzednie ma `ZAKONCZONE` i jest na `main`.
 

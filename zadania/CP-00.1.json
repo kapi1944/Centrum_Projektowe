@@ -20,11 +20,11 @@
   "zaleznosci": [],
   "warunkiRozpoczecia": [],
   "warunkiZakonczenia": [
-    "PR scalony po zielonym quality"
+    "Wszystkie kryteria PASS i zaakceptowana recenzja innego agenta"
   ],
   "kryteriaOdbioru": [
     {
-      "opis": "Commit d77bd80 z docs/odbior-p5 trafia na main",
+      "opis": "Commit d77bd80 z docs/odbior-p5 jest częścią tej gałęzi",
       "wynik": "NOT_TESTED"
     },
     {

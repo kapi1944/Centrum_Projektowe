@@ -17,6 +17,13 @@ const WZOR_ID = /^[A-Z]{2,5}-\d{2,}(\.\d+)*$/;
 const WZOR_SCIEZKI = /^(?!\/|.*(^|\/)\.\.(\/|$))[^*\\:]+(\/\*\*)?$/;
 // Zmiana wyłącznie w tych miejscach (R0) nie wymaga pliku zadania.
 const BEZ_ZADANIA = /^(docs\/.+|zadania\/.+|README\.md)$/;
+// Obszary wspólne: naraz jedno zadanie, nawet gdy rezerwuje inny plik obszaru. PR musi mieć je zarezerwowane jawnie.
+export const OBSZARY_WSPOLNE = {
+  'zależności npm': /(^|\/)package(-lock)?\.json$/i,
+  'konfiguracja globalna': /^(\.github|\.claude|\.agents)(\/|$)|^(agents|claude)\.md$|^(tsconfig|eslint)[^/]*$|^\.(editorconfig|gitattributes|gitignore|npmrc|nvmrc)$/i,
+  'schemat danych': /^apps\/web\/src\/(infrastructure\/repozytoriumIndexedDb|domain\/kopieZapasowe)\.ts$/i,
+  'packages/contracts': /^packages\/contracts(\/|$)/i,
+};
 
 const tekst = (w) => typeof w === 'string' && w.trim().length > 0;
 const listaTekstow = (w) => Array.isArray(w) && w.every(tekst);
@@ -27,7 +34,7 @@ export function sprawdzZadanie(z, nazwaPliku) {
   const wymagaj = (warunek, opis) => { if (!warunek) bledy.push(`${nazwaPliku}: ${opis}`); };
   if (!z || typeof z !== 'object' || Array.isArray(z)) return [`${nazwaPliku}: oczekiwano obiektu JSON`];
   wymagaj(z.wersja === 1, 'wersja musi wynosić 1');
-  wymagaj(WZOR_ID.test(z.id ?? ''), 'niepoprawne id (np. CP-00.1)');
+  wymagaj(tekst(z.id) && WZOR_ID.test(z.id), 'niepoprawne id (np. CP-00.1)');
   wymagaj(nazwaPliku === `${z.id}.json`, 'nazwa pliku musi odpowiadać id');
   wymagaj(tekst(z.tytul), 'brak tytułu');
   wymagaj(STATUSY.includes(z.status), `status spoza listy: ${STATUSY.join(', ')}`);
@@ -45,7 +52,11 @@ export function sprawdzZadanie(z, nazwaPliku) {
   wymagaj(z.pr === null || Number.isInteger(z.pr), 'pr: numer albo null');
   wymagaj(Array.isArray(z.historia) && z.historia.length > 0 && z.historia.every((h) => data(h?.czas) && tekst(h?.zdarzenie)),
     'historia: co najmniej jeden wpis {czas ISO, zdarzenie}');
-  if (z.status !== 'PLANOWANE' && z.status !== 'ANULOWANE') wymagaj(tekst(z.galaz) && z.galaz.includes(z.id ?? '\0'), 'gałąź musi zawierać id zadania');
+  wymagaj(!listaTekstow(z.zaleznosci) || !z.zaleznosci.includes(z.id), 'zadanie nie może zależeć od siebie');
+  if (z.status !== 'PLANOWANE' && z.status !== 'ANULOWANE') {
+    const segmenty = tekst(z.galaz) ? z.galaz.split('/') : [];
+    wymagaj(segmenty.length === 2 && segmenty[0] !== '' && segmenty[1].startsWith(`${z.id}-`) && segmenty[1].length > `${z.id}-`.length, 'gałąź musi mieć postać <agent>/<ID>-<zakres>');
+  }
   if (z.status === 'ZABLOKOWANE') wymagaj(z.blokady?.length > 0, 'status ZABLOKOWANE wymaga opisu blokady');
   if (z.status === 'ZAKONCZONE') {
     wymagaj(Array.isArray(z.kryteriaOdbioru) && z.kryteriaOdbioru.length > 0 && z.kryteriaOdbioru.every((k) => k?.wynik === 'PASS'),
@@ -68,11 +79,15 @@ export const obejmuje = (rezerwacja, plik) => {
 };
 export const nachodza = (a, b) => obejmuje(a, rozbij(b).baza) || obejmuje(b, rozbij(a).baza);
 
+const obszaryZadania = (z) => Object.keys(OBSZARY_WSPOLNE).filter((nazwa) => z.zakres.some((s) => OBSZARY_WSPOLNE[nazwa].test(rozbij(s).baza)));
+
 export function znajdzKolizje(zadania) {
   const aktywne = zadania.filter((z) => STATUSY_Z_REZERWACJA.has(z.status));
   const kolizje = [];
   aktywne.forEach((a, i) => aktywne.slice(i + 1).forEach((b) => {
     const wspolne = a.zakres.flatMap((s) => b.zakres.filter((t) => nachodza(s, t)).map((t) => s === t ? s : `${s} ↔ ${t}`));
+    const obszaryB = obszaryZadania(b);
+    wspolne.push(...obszaryZadania(a).filter((nazwa) => obszaryB.includes(nazwa)).map((nazwa) => `obszar wspólny „${nazwa}”`));
     if (wspolne.length) kolizje.push(`${a.id} i ${b.id}: ${[...new Set(wspolne)].join(', ')}`);
   }));
   return kolizje;
@@ -85,15 +100,25 @@ export function znajdzNiespelnioneZaleznosci(zadania) {
     .flatMap((z) => z.zaleznosci.filter((id) => wedlugId.get(id)?.status !== 'ZAKONCZONE').map((id) => `${z.id} wymaga ukończonego ${id}`));
 }
 
-/** Kontrola PR: zmiana poza dokumentacją wymaga zadania tej gałęzi, a pliki muszą leżeć w jego zakresie. */
-export function sprawdzZmianyPr(galaz, zmienionePliki, zadania) {
+/**
+ * Kontrola PR: zmiana poza dokumentacją wymaga zadania tej gałęzi, zapisanego w tym samym PR, a pliki muszą leżeć w jego zakresie.
+ * `naBazie` to zadania z gałęzi docelowej: ukończone zadanie nie uprawnia do nowych zmian, a zależności muszą już tam być.
+ */
+export function sprawdzZmianyPr(galaz, zmienionePliki, zadania, naBazie = []) {
   const kodowe = zmienionePliki.filter((p) => !BEZ_ZADANIA.test(p));
   if (kodowe.length === 0) return [];
-  const wlasne = zadania.filter((z) => z.galaz === galaz);
-  if (wlasne.length === 0) return [`Gałąź „${galaz}” zmienia pliki poza dokumentacją, a żadne zadanie w zadania/ jej nie wskazuje.`];
+  const ukonczone = new Set(naBazie.filter((z) => z.status === 'ZAKONCZONE').map((z) => z.id));
+  const wlasne = zadania.filter((z) => z.galaz === galaz && zmienionePliki.includes(`zadania/${z.id}.json`) && !ukonczone.has(z.id));
+  if (wlasne.length === 0) return [`Gałąź „${galaz}” zmienia pliki poza dokumentacją, a PR nie zawiera jej trwającego zadania. Zadania ukończonego na main nie używa się ponownie; dodaj nowe.`];
   const poza = kodowe.filter((p) => !wlasne.some((z) => z.zakres.some((s) => obejmuje(s, p))));
   const bledy = poza.map((p) => `Plik poza rezerwacją zadania ${wlasne.map((z) => z.id).join(', ')}: ${p}`);
-  for (const z of wlasne) if (z.status !== 'ZAKONCZONE') bledy.push(`${z.id}: przed scaleniem status musi być ZAKONCZONE (jest ${z.status}).`);
+  for (const [nazwa, wzor] of Object.entries(OBSZARY_WSPOLNE)) {
+    if (kodowe.some((p) => wzor.test(p)) && !wlasne.some((z) => obszaryZadania(z).includes(nazwa))) bledy.push(`PR zmienia obszar wspólny „${nazwa}”, a zakres zadania nie wymienia go wprost.`);
+  }
+  for (const z of wlasne) {
+    if (z.status !== 'ZAKONCZONE') bledy.push(`${z.id}: przed scaleniem status musi być ZAKONCZONE (jest ${z.status}).`);
+    for (const id of z.zaleznosci) if (!ukonczone.has(id)) bledy.push(`${z.id} wymaga zadania ${id} ukończonego na gałęzi docelowej.`);
+  }
   return bledy;
 }
 
@@ -114,24 +139,39 @@ export function wczytajZKatalogu(katalog) {
 const git = (korzen, ...argumenty) => execFileSync('git', ['-C', korzen, ...argumenty], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const ostatniCzas = (z) => Math.max(...z.historia.map((h) => Date.parse(h.czas)));
 
-/** Najnowszy zapis każdego zadania ze wszystkich gałęzi; main wygrywa przy równym czasie. */
+/** Poprawne zadania zapisane w podanym commicie lub gałęzi. Niepoprawny plik zgłosi kontrola jego własnej gałęzi. */
+function wczytajZGita(korzen, ref) {
+  const zadania = [];
+  for (const plik of git(korzen, 'ls-tree', '--name-only', ref, 'zadania/').split('\n').filter((p) => p.endsWith('.json'))) {
+    try {
+      const z = JSON.parse(git(korzen, 'show', `${ref}:${plik}`));
+      if (sprawdzZadanie(z, plik.slice('zadania/'.length)).length === 0) zadania.push(z);
+    } catch { /* niepoprawny JSON */ }
+  }
+  return zadania;
+}
+
+/** Ten sam identyfikator zarezerwowany przez różne gałęzie. */
+export function znajdzSprzeczneId(zapisy) {
+  const galezie = new Map();
+  for (const z of zapisy) if (z.galaz && z.status !== 'ANULOWANE') galezie.set(z.id, (galezie.get(z.id) ?? new Set()).add(z.galaz));
+  return [...galezie].filter(([, nazwy]) => nazwy.size > 1).map(([id, nazwy]) => `${id} ma różne gałęzie: ${[...nazwy].sort().join(', ')}`);
+}
+
+/** Najnowszy zapis każdego zadania ze wszystkich gałęzi (main wygrywa przy równym czasie) i sprzeczne identyfikatory. */
 export function zbierzZGalezi(korzen) {
   const galezie = git(korzen, 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes/origin').split('\n').filter((r) => r && !r.endsWith('/HEAD'));
   galezie.sort((a, b) => Number(b.endsWith('/main')) - Number(a.endsWith('/main')));
   const najnowsze = new Map();
+  const zapisy = [];
   for (const ref of galezie) {
-    let pliki = [];
-    try { pliki = git(korzen, 'ls-tree', '--name-only', ref, 'zadania/').split('\n').filter((p) => p.endsWith('.json')); } catch { continue; }
-    for (const plik of pliki) {
-      try {
-        const z = JSON.parse(git(korzen, 'show', `${ref}:${plik}`));
-        if (sprawdzZadanie(z, plik.slice('zadania/'.length)).length) continue;
-        const znane = najnowsze.get(z.id);
-        if (!znane || ostatniCzas(z) > ostatniCzas(znane)) najnowsze.set(z.id, { ...z, zrodlo: ref });
-      } catch { /* niepoprawny plik na cudzej gałęzi zgłosi jej własna kontrola */ }
+    for (const z of wczytajZGita(korzen, ref)) {
+      zapisy.push(z);
+      const znane = najnowsze.get(z.id);
+      if (!znane || ostatniCzas(z) > ostatniCzas(znane)) najnowsze.set(z.id, { ...z, zrodlo: ref });
     }
   }
-  return [...najnowsze.values()].sort((a, b) => a.id.localeCompare(b.id, 'pl', { numeric: true }));
+  return { zadania: [...najnowsze.values()].sort((a, b) => a.id.localeCompare(b.id, 'pl', { numeric: true })), sprzeczne: znajdzSprzeczneId(zapisy) };
 }
 
 function uruchom([polecenie, ...reszta]) {
@@ -141,10 +181,10 @@ function uruchom([polecenie, ...reszta]) {
     console.log(sukces);
   };
   if (polecenie === 'przeglad') {
-    const zadania = zbierzZGalezi(korzen);
-    const kolizje = znajdzKolizje(zadania);
+    const { zadania, sprzeczne } = zbierzZGalezi(korzen);
+    const kolizje = [...znajdzKolizje(zadania), ...sprzeczne];
     if (reszta.includes('--json')) { console.log(JSON.stringify({ wersja: 1, zadania, kolizje }, null, 2)); return; }
-    for (const z of zadania) console.log(`${z.id.padEnd(9)} ${z.status.padEnd(12)} ${z.ryzyko} ${z.wykonawca.agent.padEnd(13)} ${z.pr ? `PR ${z.pr}` : '—'}  ${z.tytul}`);
+    for (const z of zadania) console.log(`${z.id.padEnd(9)} ${z.status.padEnd(12)} ${z.ryzyko} ${z.wykonawca.agent.padEnd(13)} ${z.pr ? `PR ${z.pr}` : '—'}  ${z.tytul}${STATUSY_Z_REZERWACJA.has(z.status) ? `\n${' '.repeat(10)}zajęte: ${z.zakres.join(', ')}` : ''}`);
     zakoncz(kolizje.map((k) => `Kolizja rezerwacji ${k}`), 'Brak kolizji rezerwacji.');
     return;
   }
@@ -156,7 +196,7 @@ function uruchom([polecenie, ...reszta]) {
   if (polecenie === 'pr' && reszta.length === 2) {
     const [galaz, baza] = reszta;
     const pliki = git(korzen, '-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', baza, 'HEAD').split('\n').filter(Boolean);
-    zakoncz([...bledy, ...sprawdzZmianyPr(galaz, pliki, zadania)], `OK: ${pliki.length} zmienionych plików w rezerwacji gałęzi ${galaz}.`);
+    zakoncz([...bledy, ...sprawdzZmianyPr(galaz, pliki, zadania, wczytajZGita(korzen, baza))], `OK: ${pliki.length} zmienionych plików w rezerwacji gałęzi ${galaz}.`);
     return;
   }
   console.error('Użycie: node skrypty/zadania.mjs sprawdz | przeglad [--json] | pr <gałąź> <baza>');
