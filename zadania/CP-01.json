@@ -50,5 +50,5 @@
   "nastepneKroki": [],
   "commity": [],
   "pr": null,
-  "historia": [{ "czas": "2026-12-31T18:34:01Z", "zdarzenie": "Start" }, { "czas": "2026-12-31T19:05:00Z", "zdarzenie": "Ryzyko podniesione z R2 do R3 po recenzji, bo zmiana dotyczy filtra sekretów" }]
+  "historia": [{ "czas": "2026-12-31T18:34:01Z", "zdarzenie": "Start" }, { "czas": "2026-12-31T18:51:22Z", "zdarzenie": "Ryzyko podniesione z R2 do R3 po recenzji, bo zmiana dotyczy filtra sekretów" }]
 }
