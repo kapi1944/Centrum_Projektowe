@@ -1,7 +1,9 @@
 name: Quality
 
 on:
+  # Gałęzie sprawdza zdarzenie pull_request: drugi przebieg o tej samej nazwie, bez kontroli rezerwacji, mógłby zasłonić jego wynik.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -25,6 +27,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Przygotuj katalog raportów
         run: |
           mkdir -p "$RUNNER_TEMP/centrum-quality"
@@ -35,8 +38,20 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Sprawdź zasady współpracy agentów
+        id: zasady
+        env:
+          GALAZ: ${{ github.head_ref }}
+        run: |
+          {
+            node --test skrypty/zadania.test.mjs .claude/hooks/straznik-polecen.test.mjs
+            node .claude/sprawdz-konfiguracje.mjs
+            node skrypty/zadania.mjs sprawdz
+            if [ -n "$GALAZ" ]; then node skrypty/zadania.mjs pr "$GALAZ" HEAD^1; fi
+          } 2>&1 | tee "$KATALOG_RAPORTOW/zasady.log"
       - name: Zainstaluj zależności
         id: instalacja
+        if: ${{ !cancelled() && steps.srodowisko.outcome == 'success' }}
         run: npm ci 2>&1 | tee "$KATALOG_RAPORTOW/instalacja.log"
       - name: Sprawdź lint
         id: lint
@@ -65,7 +80,7 @@ jobs:
           import { join as polaczSciezki } from 'node:path';
           const kroki = JSON.parse(process.env.WYNIKI_KROKOW);
           const kontrole = Object.fromEntries(
-            ['pobranie', 'srodowisko', 'instalacja', 'lint', 'typy', 'testy', 'budowanie']
+            ['pobranie', 'srodowisko', 'zasady', 'instalacja', 'lint', 'typy', 'testy', 'budowanie']
               .map((nazwa) => [nazwa, kroki[nazwa]?.outcome ?? 'skipped']),
           );
           const raport = {
