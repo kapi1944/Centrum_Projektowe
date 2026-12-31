@@ -38,11 +38,32 @@ export type OperacjaRepozytorium =
   | { rodzaj: 'dowod'; rekord: Dowod }
   | { rodzaj: 'synchronizuj'; rekord: PolaczenieRepozytorium; oczekiwanaWersja: number; migawka?: MigawkaRepozytorium; dowod?: Dowod };
 
+// „sk-…” blokujemy zawsze, poza zwykłą nazwą: poprzedza je litera tego samego wyrazu, a dalej są same słowa i liczby (task-management-platform).
+function konczyWyraz(przed: string): boolean {
+  // Litera spoza ASCII w adresie, np. %C5%84. Każdy inny zakodowany znak (%20, %0A, %250A, %C2%A0) traktujemy jak separator.
+  const zakodowany = /%[c-f][0-9a-f](?:%[89ab][0-9a-f]){1,3}$/i.exec(przed);
+  if (zakodowany) try { return /^[\p{L}\p{M}]$/u.test(decodeURIComponent(zakodowany[0])); } catch { return false; }
+  // Separatory zapisane tekstem (\n, \x0a, \u000a) i kody sterujące terminala też mogą kończyć się literą.
+  // eslint-disable-next-line no-control-regex
+  if (/(?:%(?:25)*[0-9a-f]{2}|\\[bfnrtv]|\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\[[\d;:?]*[a-z]|\u001b[()][a-z0-9])$/i.test(przed)) return false;
+  return /[\p{L}\p{M}]$/u.test(przed);
+}
+
+// Każdy ciąg znaków klucza czytamy raz, żeby długi wpis nie blokował interfejsu.
+function zawieraKluczSk(tekst: string): boolean {
+  for (const { 0: ciag, index } of tekst.matchAll(/[a-z0-9_-]{19,}/gi)) {
+    const start = ciag.search(/sk-/i);
+    if (start < 0 || ciag.length - start < 19) continue;
+    if (!konczyWyraz(tekst.slice(Math.max(0, index + start - 64), index + start))) return true;
+    if (/[^a-z]sk-[a-z0-9_-]{16}/i.test(ciag.slice(start + 2))) return true;
+    if (!ciag.slice(start + 3).split(/[_-]+/).every((czesc) => /^(?:[A-Z]?[a-z]{0,20}|[A-Z]{1,20}|[vV]?\d{1,8})$/.test(czesc))) return true;
+  }
+  return false;
+}
+
 // Rozpoznane dane uwierzytelniające blokują zapis/eksport, bez cichej zmiany oryginałów.
-// „sk-…” na początku wyrazu zawsze jest możliwym kluczem. W środku wyrazu przechodzi tylko wtedy, gdy dalej są same zwykłe
-// słowa i liczby (task-management-platform, gda%C5%84sk-przewodnik). Klucz po kodzie koloru, \n lub %20 miesza litery z cyframi, więc nadal blokuje.
 export function sprawdzBrakSekretow(wartosc: unknown): void {
-  if (typeof wartosc === 'string' && /(?:gh[pousr]_[a-z0-9]{15,}|github_pat_[a-z0-9_]{15,}|(?:(?<![\p{L}\p{M}\p{N}])sk-|sk-(?!(?:(?:[a-z]{1,20}|v?\d{1,8})(?![a-z0-9])[_-]*)+(?![a-z0-9_-])))[a-z0-9_-]{16,}|AIza[a-z0-9_-]{20,}|Bearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|hasło|haslo|token|secret|api[_ -]?key|klucz[_ -]?api)\s*[=:]\s*\S+|[a-z]+:\/\/[^\s/]+:[^\s/]+@|[?&](?:token|access_token|api_key|password)=)/iu.test(wartosc)) throw new Error('Wykryto możliwy sekret. Usuń go z zakresu eksportu lub metadanych.');
+  if (typeof wartosc === 'string' && (zawieraKluczSk(wartosc) || /(?:gh[pousr]_[a-z0-9]{15,}|github_pat_[a-z0-9_]{15,}|AIza[a-z0-9_-]{20,}|Bearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|hasło|haslo|token|secret|api[_ -]?key|klucz[_ -]?api)\s*[=:]\s*\S+|[a-z]:\/\/[^\s/]+:[^\s/]+@|[?&](?:token|access_token|api_key|password)=)/i.test(wartosc))) throw new Error('Wykryto możliwy sekret. Usuń go z zakresu eksportu lub metadanych.');
   if (Array.isArray(wartosc)) wartosc.forEach(sprawdzBrakSekretow);
   else if (wartosc && typeof wartosc === 'object') for (const [klucz, tresc] of Object.entries(wartosc)) {
     if (/^(?:token|accessToken|access_token|password|haslo|hasło|secret|apiKey|api_key|credentials)$/i.test(klucz)) throw new Error('Dane uwierzytelniające nie należą do zapisanych danych.');
