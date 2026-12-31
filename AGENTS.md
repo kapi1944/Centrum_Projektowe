@@ -27,7 +27,7 @@ Ten plik jest wspólnym źródłem zasad dla każdego agenta (Claude Code, Codex
 1. **Główny katalog repozytorium stoi na `main` i służy do używania aplikacji.** Launcher buduje to, co w nim leży. Pracuj we własnym worktree (`C:\GitHub\worktrees\<id>`), a serwer deweloperski uruchamiaj na porcie 5183, nie 5173.
 2. **Każda zmiana poza dokumentacją ma zadanie** `zadania/<ID>.json` z wykonawcą, rolą, zakresem plików, zależnościami, kryteriami odbioru, ryzykiem oraz warunkami rozpoczęcia i zakończenia. Gałąź: `<agent>/<ID>-<zakres>`.
 3. **Zakres plików w zadaniu jest rezerwacją.** Przed startem uruchom `npm run zadania -- przeglad`; przy kolizji nie zaczynaj, zapisz zależność i zgłoś ją. Zależności npm, konfigurację globalną, schemat danych i `packages/contracts` zmienia naraz jedno zadanie.
-4. **Recenzja zależy od ryzyka:** R0 i R1 bez drugiego modelu; R2 i R3 wymagają recenzji innego agenta, najlepiej innego dostawcy. R3 wymaga też zgody użytkownika.
+4. **Recenzja zależy od ryzyka:** R0 i R1 bez drugiego modelu; R2 wymaga recenzji innego agenta, najlepiej innego dostawcy. R3 wymaga recenzji innego dostawcy albo użytkownika oraz osobnej zgody użytkownika.
 5. **Zielony build nie dowodzi działania funkcji.** Zmianę widoczną dla użytkownika sprawdź w działającej aplikacji na danych syntetycznych.
 6. **Kończąc, zaktualizuj swoje zadanie i [PUNKT_WZNOWIENIA](docs/agents/PUNKT_WZNOWIENIA.md)** (ten drugi tylko koordynator etapu).
 

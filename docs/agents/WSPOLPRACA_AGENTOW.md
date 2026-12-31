@@ -7,10 +7,12 @@ Przyjęte przez użytkownika 2026-12-31. Zasady skrócone są w [AGENTS.md](../.
 1. **Przegląd.** `git fetch origin`, potem `npm run zadania -- przeglad`. Polecenie czyta zadania ze wszystkich gałęzi lokalnych i origin, więc pokazuje też prace jeszcze niescalone i zajęte przez nie pliki.
 2. **Rezerwacja.** Utwórz worktree i gałąź, dodaj `zadania/<ID>.json` ze statusem `W_TOKU`, zrób commit. Gdy pracują też agenci poza tym komputerem, wypchnij gałąź od razu; wtedy widzą rezerwację. Po commicie uruchom `przeglad` jeszcze raz: dopiero teraz porównuje Twój zakres z cudzymi. Przy kolizji nie zaczynaj.
    `git worktree add C:\GitHub\worktrees\<id> -b <agent>/<ID>-<zakres> origin/main`
-3. **Praca** tylko w zarezerwowanych plikach. Nowy plik spoza zakresu wymaga najpierw rozszerzenia rezerwacji i ponownego przeglądu.
+3. **Praca** tylko w zarezerwowanych plikach. Nowy plik spoza zakresu wymaga najpierw rozszerzenia rezerwacji i ponownego przeglądu. Każdą zmianę statusu dopisz do `historia` z czasem.
 4. **Kontrole i recenzja** według ryzyka.
-5. **Zamknięcie.** Wpisz wyniki kryteriów i testów, recenzję, status `ZAKONCZONE` i scal PR po zielonym `quality`. `ZAKONCZONE` znaczy „gotowe do scalenia”; dowodem scalenia jest obecność pliku na `main`. PR można otworzyć wcześniej, ale do zamknięcia zadania kontrola `zasady` będzie czerwona. Ukończonego zadania nie otwiera się ponownie: dalsza praca dostaje nowe ID.
+5. **Zamknięcie.** Wpisz wyniki kryteriów i testów, recenzję, status `ZAKONCZONE` i scal PR po zielonym `quality`. `ZAKONCZONE` znaczy „gotowe do scalenia”; dowodem scalenia jest obecność pliku na `main`. Do tego czasu pliki pozostają zajęte. PR można otworzyć wcześniej, ale do zamknięcia zadania kontrola `zasady` będzie czerwona. Ukończonego zadania nie otwiera się ponownie: dalsza praca dostaje nowe ID.
 6. **Sprzątanie.** Zdalną gałąź usuwa GitHub. Worktree usuń przez `git worktree remove <ścieżka>` bez `--force`: Git odmówi, gdy są niezapisane zmiany. Lokalną gałąź usuwa się wyłącznie przez `git branch -d`, które odmawia dla niescalonej. W Claude Code strażnik blokuje usuwanie gałęzi, więc robi to użytkownik.
+
+Serwer deweloperski na 5183 nie ma dostępu do Huba, dopóki zadanie CP-00.3 nie doda własnego Huba. Funkcje Huba oznaczaj do tego czasu `NOT_TESTED` i nie sprawdzaj ich na porcie 5173 użytkownika.
 
 Obszary wspólne to zależności npm (każdy `package.json`), konfiguracja globalna (`.github`, `.claude`, `.agents`, `AGENTS.md`, `CLAUDE.md`), schemat danych i `packages/contracts`. Zajmuje je naraz jedno zadanie i musi wymienić taki plik w zakresie wprost; samo `apps/hub/**` nie wystarcza do zmiany `apps/hub/package.json`.
 
@@ -24,7 +26,7 @@ Jeden plik na zadanie, więc agenci nie edytują wspólnego rejestru. Pola spraw
 | --- | --- |
 | `id`, `tytul`, `status`, `ryzyko` | status: `PLANOWANE`, `W_TOKU`, `RECENZJA`, `ZABLOKOWANE`, `ZAKONCZONE`, `ANULOWANE` |
 | `wykonawca` | `agent` (np. `claude-code`, `codex`), `rola`, opcjonalnie `model` |
-| `galaz`, `zakres` | rezerwacja: `ścieżka/pliku` albo `katalog/**`; obowiązuje w stanach `W_TOKU`, `RECENZJA`, `ZABLOKOWANE` |
+| `galaz`, `zakres` | rezerwacja: `ścieżka/pliku` albo `katalog/**`; obowiązuje w stanach `W_TOKU`, `RECENZJA`, `ZABLOKOWANE` oraz `ZAKONCZONE` do scalenia |
 | `zaleznosci` | id zadań, które muszą być ukończone wcześniej |
 | `warunkiRozpoczecia`, `warunkiZakonczenia` | krótkie zdania |
 | `kryteriaOdbioru`, `testy` | `opis`, `wynik` (`PASS`, `FAIL`, `BLOCKED`, `NOT_TESTED`), opcjonalnie `dowod` |
@@ -41,7 +43,7 @@ Jeden plik na zadanie, więc agenci nie edytują wspólnego rejestru. Pola spraw
 | **R0** | dokumentacja, opisy | odnośniki, `quality` | nie | stała |
 | **R1** | drobna zmiana funkcji, launcher, tekst w UI | lint, typy, testy, build, test zmienionego zachowania | własny przegląd diffu | stała |
 | **R2** | nowy ekran, endpoint, integracja, CI, wspólny kontrakt | jak R1 + testy integracyjne i regresji + próba w przeglądarce | inny agent, najlepiej innego dostawcy | stała, jeśli zakres jest zatwierdzony |
-| **R3** | migracja lub usuwanie danych, uprawnienia, sekrety, operacje destrukcyjne | jak R2 + test przywrócenia danych i plan wycofania | inny dostawca | osobna, zapisana w zadaniu |
+| **R3** | migracja lub usuwanie danych, uprawnienia, sekrety, operacje destrukcyjne | jak R2 + test przywrócenia danych i plan wycofania | inny dostawca albo użytkownik | osobna, zapisana w zadaniu |
 
 W razie wątpliwości wybierz wyższy poziom. Recenzent dostaje diff i kryteria, nie wnioski autora. Uwagi autor poprawia albo odrzuca z uzasadnieniem w PR.
 

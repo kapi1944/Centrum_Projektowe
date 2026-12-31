@@ -1,7 +1,9 @@
 name: Quality
 
 on:
+  # Gałęzie sprawdza zdarzenie pull_request: drugi przebieg o tej samej nazwie, bez kontroli rezerwacji, mógłby zasłonić jego wynik.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
