@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strict as sprawdz } from 'node:assert';
@@ -94,8 +94,12 @@ testuj('odrzuca ścieżkę sieciową bez sięgania do niej', async () => {
 testuj('nie pokazuje zadań repozytorium nadrzędnego przy uszkodzonym .git', async () => {
   const repo = await repozytorium();
   await zapisz(repo, 'CP-01.json', zadanie('CP-01'));
-  await mkdir(join(repo, 'podprojekt', '.git'), { recursive: true });
+  await mkdir(join(repo, 'podprojekt', '.git', 'objects'), { recursive: true });
   sprawdz.equal((await odczytajZadaniaAgentow({ sciezka: join(repo, 'podprojekt') })).status, 'BLAD');
+  // Wygląda jak repozytorium, ale Git je odrzuca; nie może wtedy otworzyć nadrzędnego.
+  await mkdir(join(repo, 'podprojekt', '.git', 'refs'));
+  await writeFile(join(repo, 'podprojekt', '.git', 'HEAD'), 'zepsuty');
+  sprawdz.match(JSON.stringify(await odczytajZadaniaAgentow({ sciezka: join(repo, 'podprojekt') })), /nie jest repozytorium Git/);
 });
 
 testuj('zgłasza plik bez lokalnej treści i zadanie z za długą listą', async () => {
@@ -155,6 +159,19 @@ testuj('nie idzie za .git, który odsyła na udział sieciowy lub dołącza usta
   await zewnetrzne(dopisz('[core]\n\tworktree = "\\\\\\\\serwer.invalid\\\\x"\n'));
   await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), '//serwer.invalid/x/objects\n'));
   await zewnetrzne((repo) => writeFile(join(repo, '.git', 'commondir'), '//serwer.invalid/x\n'));
+  // Zapisy, które Git czyta inaczej, niż wyglądają w tekście.
+  await zewnetrzne(dopisz('[core] [include] path = dalej.cfg\n'));
+  await zewnetrzne(dopisz('# komentarz \\\n[include]\n\tpath = //serwer.invalid/x\n'));
+  await zewnetrzne(dopisz('[remote "x"]\n\turl = x\\\\\n[include] path = //serwer.invalid/x\n'));
+  await zewnetrzne(dopisz('[includeIf "gitdir:**"]\n\tpath = dalej.cfg\n'));
+  await zewnetrzne(dopisz('[extensions]\n\trefStorage = files:////serwer.invalid/x\n'));
+  await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), '"\\057\\057serwer.invalid/x/objects"\n'));
+  await zewnetrzne((repo) => writeFile(join(repo, '.git', 'objects', 'info', 'alternates'), '\\??\\UNC\\serwer.invalid\\x\n'));
+  await zewnetrzne(async (repo) => {
+    const cel = join(repo, 'cel');
+    await mkdir(cel);
+    await symlink(cel, join(repo, '.git', 'refs', 'heads', 'dowiazanie'), 'junction');
+  });
 
   const wskaznik = await realpath(await mkdtemp(join(tmpdir(), 'hub-zadania-')));
   katalogiTestowe.push(wskaznik);

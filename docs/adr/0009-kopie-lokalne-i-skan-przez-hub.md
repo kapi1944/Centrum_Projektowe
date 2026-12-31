@@ -29,7 +29,7 @@ Kopie:
 Bezpieczeństwo:
 
 - Hub słucha na `127.0.0.1`. Nowe trasy wymagają nagłówka `Origin` aplikacji pod `127.0.0.1`; `localhost:5173` jest odrzucany, bo to domyślny adres innych projektów Vite. To chroni przed innymi stronami w przeglądarce, nie przed programem działającym na koncie użytkownika, który i tak może czytać jego pliki.
-- Zadania agentów są czytane same po otwarciu widoku, więc Hub najpierw odrzuca ścieżki sieciowe oraz `.git`, który odsyła na udział sieciowy, do dowiązania lub dołączonych ustawień (`include`). Nie rozpoznaje mapowanego dysku sieciowego.
+- Zadania agentów są czytane same po otwarciu widoku, więc Hub najpierw odrzuca ścieżki sieciowe oraz każdy `.git` z odsyłaczami: na udział sieciowy, do dowiązania, dołączonych ustawień (`include`) lub obiektów innego repozytorium (`alternates`). Nie rozpoznaje mapowanego dysku sieciowego.
 - Kopia nie jest szyfrowana i leży na tym samym dysku. Nie zastępuje kopii na innym nośniku.
 
 Skan:

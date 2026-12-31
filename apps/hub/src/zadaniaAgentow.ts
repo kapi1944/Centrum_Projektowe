@@ -1,5 +1,5 @@
 import { realpath, stat } from 'node:fs/promises';
-import { isAbsolute } from 'node:path';
+import { delimiter, isAbsolute } from 'node:path';
 import type { KontrolaZadania, RejestrZadanAgentow, ZadanieAgenta } from '@centrum-projektowe/contracts';
 import { czyMain, rezerwuje, sprawdzZadanie, zlozRejestr, znajdzKolizje, znajdzNiespelnioneZaleznosci, type ZadanieRejestru, type ZapisZadania } from '../../../skrypty/zadania.mjs';
 import { czySieciowa, sprawdzOdwolaniaGit } from './lokalneOdwolaniaGit.ts';
@@ -15,6 +15,7 @@ const limitListy = 100;
 const limitSciezekKolizji = 1000;
 const limitKolizji = 50;
 
+const git = (sciezka: string, argumenty: string[]) => uruchomGit(sciezka, argumenty, [], true);
 const skroc = (tekst: string) => tekst.length > limitTekstu ? `${tekst.slice(0, limitTekstu)}…` : tekst;
 const kontrole = (lista: { opis: string; wynik: string }[]): KontrolaZadania[] => lista.map(({ opis, wynik }) => ({ opis: skroc(opis), wynik: wynik as KontrolaZadania['wynik'] }));
 
@@ -39,7 +40,7 @@ function opiszZadanie(z: ZadanieRejestru): ZadanieAgenta {
 interface PlikZadania { nazwa: string; blob: string; rozmiar: number | null }
 
 async function plikiCommita(sciezka: string, commit: string): Promise<PlikZadania[]> {
-  const wyjscie = await uruchomGit(sciezka, ['ls-tree', '-l', '-z', '--full-tree', commit, 'zadania/']);
+  const wyjscie = await git(sciezka, ['ls-tree', '-l', '-z', '--full-tree', commit, 'zadania/']);
   return wyjscie.split('\0').flatMap((linia) => {
     // Tylko zwykłe pliki: dowiązanie symboliczne (120000) ani podmoduł nie jest zadaniem.
     const wynik = /^100\d{3} blob ([a-f0-9]+) +(\d+|BAD)\tzadania\/([^/]+\.json)$/.exec(linia);
@@ -59,7 +60,7 @@ async function odczytajTresc(sciezka: string, plik: PlikZadania): Promise<ZapisZ
   if (plik.rozmiar > limitRozmiaru) return 'plik jest zbyt duży';
   try {
     // trim usuwa też BOM, który dodaje Windows PowerShell; tak samo czyta `npm run zadania`.
-    const tresc: unknown = JSON.parse((await uruchomGit(sciezka, ['cat-file', 'blob', plik.blob])).trim());
+    const tresc: unknown = JSON.parse((await git(sciezka, ['cat-file', 'blob', plik.blob])).trim());
     const bledy = sprawdzZadanie(tresc, plik.nazwa);
     if (bledy.length) return skroc(bledy.join('; '));
     const z = tresc as ZapisZadania;
@@ -77,16 +78,18 @@ export async function odczytajZadaniaAgentow(cialo: unknown, zegar: () => Date =
   const wejscie = typeof cialo === 'object' && cialo !== null ? (cialo as Record<string, unknown>).sciezka : undefined;
   const sciezka = typeof wejscie === 'string' ? wejscie.trim() : '';
   if (!isAbsolute(sciezka) || sciezka.length > 1000 || sciezka.includes('\0')) return blad('Podaj bezwzględną ścieżkę folderu repozytorium.');
+  // Ten znak rozdziela w Gicie listę folderów, na których ma się zatrzymać.
+  if (sciezka.includes(delimiter)) return blad(`Ścieżka repozytorium nie może zawierać znaku „${delimiter}”.`);
   // Widok czyta repozytoria sam po otwarciu, a sprawdzenie udziału sieciowego łączyłoby się z serwerem.
   if (czySieciowa(sciezka)) return blad('Zadania są czytane tylko z folderów na tym komputerze, bez ścieżek sieciowych.');
   try {
     if (!(await stat(sciezka).catch(() => null))?.isDirectory()) return blad('Folder nie istnieje albo nie jest katalogiem.');
     const odwolania = await sprawdzOdwolaniaGit(sciezka);
-    if (odwolania === 'ZEWNETRZNE') return blad('Zadania nie są czytane, bo .git tego folderu odsyła poza zwykłe repozytorium: do udziału sieciowego, dowiązania albo dołączonych ustawień (include).');
-    const [korzen, wspolny] = odwolania === 'BRAK_GIT' ? [] : (await uruchomGit(sciezka, ['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir'])).trim().split('\n');
-    if (!korzen || !wspolny || await kluczSciezki(korzen) !== await kluczSciezki(sciezka)) return blad('Ten folder nie jest głównym folderem repozytorium Git albo jego .git jest uszkodzony.');
-    const katalogGit = await kluczSciezki(wspolny);
-    const wszystkie = (await uruchomGit(sciezka, ['for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/remotes/origin'])).split('\n')
+    if (odwolania.stan === 'ZEWNETRZNE') return blad('Zadania nie są czytane, bo .git tego folderu odsyła poza zwykłe repozytorium: do udziału sieciowego, dowiązania, dołączonych ustawień (include) albo obiektów innego repozytorium (alternates).');
+    const korzen = odwolania.stan === 'LOKALNE' ? (await git(sciezka, ['rev-parse', '--show-toplevel'])).trim() : '';
+    if (odwolania.stan !== 'LOKALNE' || !korzen || await kluczSciezki(korzen) !== await kluczSciezki(sciezka)) return blad('Ten folder nie jest głównym folderem repozytorium Git albo jego .git jest uszkodzony.');
+    const katalogGit = await kluczSciezki(odwolania.katalogGit);
+    const wszystkie = (await git(sciezka, ['for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/remotes/origin'])).split('\n')
       .flatMap((linia) => { const [commit, ref] = linia.trim().split(' '); return commit && ref && !ref.endsWith('/HEAD') ? [{ commit, ref }] : []; });
     // Gałęzie main decydują o tym, co jest scalone, więc limit nie może ich pominąć.
     const wybrane = new Set([...wszystkie].sort((a, b) => Number(czyMain(b.ref)) - Number(czyMain(a.ref))).slice(0, limitGalezi));
