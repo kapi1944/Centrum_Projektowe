@@ -38,9 +38,39 @@ export type OperacjaRepozytorium =
   | { rodzaj: 'dowod'; rekord: Dowod }
   | { rodzaj: 'synchronizuj'; rekord: PolaczenieRepozytorium; oczekiwanaWersja: number; migawka?: MigawkaRepozytorium; dowod?: Dowod };
 
+// „sk-…” blokujemy zawsze, poza zwykłą nazwą: jest dalszą częścią zwykłego wyrazu, a po nim są same słowa i liczby (task-management-platform).
+// Wyraz musi być rozpoznany; każdy nieznany poprzednik (emoji, kod terminala, zapisany tekstem separator) oznacza możliwy klucz.
+function jestDalszaCzesciaWyrazu(przed: string): boolean {
+  // Wartość doklejona do jednoliterowej opcji, np. „/p…”. Dłuższy wyraz po ukośniku to ścieżka (/task-…), a „/a” może zaczynać nazwę ask-….
+  if (/(?:^|[^\p{L}\p{N}\p{M}._~:%/-])\/[b-z]$/iu.test(przed.replace(/%(?:25)*[0-7][0-9a-f]/gi, ' '))) return false;
+  // Tylko bieżący fragment: „%” z sąsiedniego pola zapisanego w JSON nie dotyczy tej nazwy.
+  let fragment = przed.split(/[\s/"'„”,:{}]/).at(-1) ?? '';
+  // Adres może być zakodowany wielokrotnie: %C5%84 to litera, ale %0A, %250A i %5Cn to separatory.
+  try { for (let i = 0; i < 3; i += 1) fragment = fragment.replace(/(?:%[0-9a-f]{2})+/gi, (znaki) => decodeURIComponent(znaki)); } catch { return false; }
+  const wyraz = /(?:(?![\p{DI}\p{ExtPict}])\p{L}(?:(?!\p{DI})\p{M})*)+$/u.exec(fragment);
+  // Separator zapisany tekstem (\n, `n, \x0a, \ufeff) albo kod terminala (ESC[A, [m, (B) też kończy się literą.
+  if (!wyraz || /(?:\p{Cc}|\\(?:x1b|u001b|033|e))\[?[\d;?]*[a-z]$/iu.test(fragment)) return false;
+  if (/(?:[\\`][befnrtv]|\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\[[b-z])$/i.test(fragment) || /\([A-Z]$/.test(fragment)) return false;
+  const poprzednik = fragment.slice(0, wyraz.index);
+  // Myślnik musi łączyć człony nazwy; na początku argumentu oznacza opcję, np. „-p…”.
+  return poprzednik === '' || /[\p{L}\p{M}\p{N}][-_.]+$/u.test(poprzednik) || /[\\"'„”([:,`*#@>]$/.test(poprzednik);
+}
+
+// Każdy ciąg znaków klucza czytamy raz, żeby długi wpis nie blokował interfejsu.
+function zawieraKluczSk(tekst: string): boolean {
+  for (const { 0: ciag, index } of tekst.matchAll(/[a-z0-9_-]{19,}/gi)) {
+    const start = ciag.search(/sk-/i);
+    if (start < 0 || ciag.length - start < 19) continue;
+    if (!jestDalszaCzesciaWyrazu(tekst.slice(Math.max(0, index + start - 200), index + start))) return true;
+    if (/[^a-z]sk-[a-z0-9_-]{16}/i.test(ciag.slice(start + 2))) return true;
+    if (!ciag.slice(start + 3).split(/[_-]+/).every((czesc) => /^(?:[A-Z]?[a-z]{0,20}|[A-Z]{1,20}|[vV]?\d{1,8})$/.test(czesc))) return true;
+  }
+  return false;
+}
+
 // Rozpoznane dane uwierzytelniające blokują zapis/eksport, bez cichej zmiany oryginałów.
 export function sprawdzBrakSekretow(wartosc: unknown): void {
-  if (typeof wartosc === 'string' && /(?:gh[pousr]_[a-z0-9]{15,}|github_pat_[a-z0-9_]{15,}|sk-[a-z0-9_-]{16,}|AIza[a-z0-9_-]{20,}|Bearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|hasło|haslo|token|secret|api[_ -]?key|klucz[_ -]?api)\s*[=:]\s*\S+|[a-z]+:\/\/[^\s/]+:[^\s/]+@|[?&](?:token|access_token|api_key|password)=)/i.test(wartosc)) throw new Error('Wykryto możliwy sekret. Usuń go z zakresu eksportu lub metadanych.');
+  if (typeof wartosc === 'string' && (zawieraKluczSk(wartosc) || /(?:gh[pousr]_[a-z0-9]{15,}|github_pat_[a-z0-9_]{15,}|AIza[a-z0-9_-]{20,}|Bearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|hasło|haslo|token|secret|api[_ -]?key|klucz[_ -]?api)\s*[=:]\s*\S+|[a-z]:\/\/[^\s/]+:[^\s/]+@|[?&](?:token|access_token|api_key|password)=)/i.test(wartosc))) throw new Error('Wykryto możliwy sekret. Usuń go z zakresu eksportu lub metadanych.');
   if (Array.isArray(wartosc)) wartosc.forEach(sprawdzBrakSekretow);
   else if (wartosc && typeof wartosc === 'object') for (const [klucz, tresc] of Object.entries(wartosc)) {
     if (/^(?:token|accessToken|access_token|password|haslo|hasło|secret|apiKey|api_key|credentials)$/i.test(klucz)) throw new Error('Dane uwierzytelniające nie należą do zapisanych danych.');

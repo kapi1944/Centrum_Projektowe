@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Aplikacja } from '../../app/Aplikacja';
 import type { HubLokalny } from '../../domain/hubLokalny';
 import { polaczenieZKandydata, przygotujKandydatow, type ZnalezioneRepozytorium } from '../../domain/importProjektow';
-import { sprawdzPolaProjektuPrzedZapisem } from '../../domain/kontekstRepozytorium';
+import { sprawdzBrakSekretow, sprawdzPolaProjektuPrzedZapisem } from '../../domain/kontekstRepozytorium';
 import type { KopiaZapasowa } from '../../domain/kopieZapasowe';
 import { utworzProjekt } from '../../domain/operacje';
 import { utworzRepozytoriumIndexedDb } from '../../infrastructure/repozytoriumIndexedDb';
@@ -161,10 +161,26 @@ describe('Import projektów z dysku', () => {
     expect(within(lista).getAllByRole('checkbox')).toHaveLength(1);
   });
 
+  it('odróżnia zwykłe nazwy z „sk-” w środku od kluczy', () => {
+    for (const nazwa of ['task-management-platform', 'risk-assessment-dashboard', 'gdańsk-przewodnik-po-miescie', 'gdańsk-przewodnik-po-miescie'.normalize('NFD'), 'https://github.com/kapi/desk-reservation-system', 'helpdesk-ticket-system-v2-2026', 'Desk-Reservation-System-API', 'C:\\GitHub\\risk-assessment-dashboard', '{"nazwa":"task-management-platform"}', 'ask-the-community-forum', JSON.stringify(['ask-the-community-forum']), '(ask-the-community-forum)', JSON.stringify({ opis: 'Gotowe 80%', krok: 'task-management-platform' }), '`task-management-platform`', '[ask-the-community-forum](docs/ask-the-community-forum.md)', './task-management-platform', '/task-management-platform?', '/ask-the-community-forum', 'Czy usunąć ./task-management-platform?', 'gda%25C5%2584sk-przewodnik-po-miescie', 'gdan%CC%81sk-przewodnik-po-miescie']) expect(() => sprawdzBrakSekretow(nazwa)).not.toThrow();
+    for (const klucz of ['sk-' + 'a1'.repeat(12), 'Klucz: sk-proj-' + 'b2'.repeat(12), '(sk-ant-' + 'c3'.repeat(12) + ')', 'OPENAI=sk-' + 'd4'.repeat(12), 'KLUCZ_sk-' + 'e5'.repeat(12), 'SK-' + 'F6'.repeat(12),
+      '{"log":"start\\nsk-' + 'a7'.repeat(12), 'x\\u0020sk-' + 'b8'.repeat(12), 'https://example.com/?q=klucz%20sk-' + 'c9'.repeat(12),
+      'start: \x1b[32msk-proj-' + 'd1'.repeat(12) + '\x1b[0m', JSON.stringify({ log: '\x1b[1;31msk-ant-api03-' + 'e2'.repeat(12) }), 'x\\x20sk-' + 'f3'.repeat(12), 'kluczsk-' + 'QbugxgKDLY'.repeat(2), '\x1b[32msk-' + 'abcdef'.repeat(8)]) expect(() => sprawdzBrakSekretow(klucz)).toThrow('możliwy sekret');
+    // Ten sam klucz z samych słów: separator zapisany tekstem nie może go ukryć.
+    for (const przed of [' ', '\\n', '\\t', '\\x0a', '\\u000a', '\\u200b', '%20', '%0A', '%250A', '%C2%A0', '%E2%80%8B', '\x1b[32m', '\x1b[m', '\\u001b[0m', '\x1b(B', 'task-', '⚠️', '%E2%9A%A0%EF%B8%8F', '%5Cn', '%255Cn', '%5Cu000a', '\\ufeff', '\u3164', '\ufeff', '\x1bc', '&nbsp;', '=0A', ' -p', ' --p', ' /p', '"-p', '"/p', '["/p', '`n', '`t', '\x1b[A', '\\u001b[A', '\\x1b[A', '%1B%5BA', '%20/p', 'ℹ', '%E2%84%B9']) expect(() => sprawdzBrakSekretow('log' + przed + 'sk-przykladowa-nazwa-klucza')).toThrow('możliwy sekret');
+    // Koszt rośnie liniowo: przy kwadratowym ten tekst przekroczyłby limit czasu testu.
+    expect(() => sprawdzBrakSekretow('task-'.repeat(200_000))).not.toThrow();
+    // Cały rekord z importu: adres ma polskie litery zakodowane jako %C5%84.
+    const rekordy = przygotujKandydatow([repo('gdańsk-przewodnik-po-miescie'), repo('ask-the-community-forum')], { projekty: [], polaczeniaRepozytoriow: [] })
+      .map((kandydat) => polaczenieZKandydata(kandydat, 'p', 'r', zapisano));
+    expect(rekordy.map((rekord) => rekord.adresZdalny).join()).toContain('%C5%84sk-');
+    for (const rekord of rekordy) expect(() => sprawdzBrakSekretow([rekord, JSON.stringify(rekord)])).not.toThrow();
+  });
+
   it('nie tworzy projektu dla repozytorium dodanego w innej karcie ani dla nazwy podobnej do sekretu', async () => {
     const osoba = uzytkownik.setup();
     const repozytorium = utworzRepozytoriumIndexedDb(crypto.randomUUID());
-    const { hub } = hubTestowy([repo('Ogarniacz'), repo('task-management-platform')]);
+    const { hub } = hubTestowy([repo('Ogarniacz'), repo('sk-przykladowa-nazwa-klucza')]);
     render(<MemoryRouter initialEntries={['/projekty/import']}><Aplikacja repozytorium={repozytorium} hub={hub} /></MemoryRouter>);
     await osoba.click(await screen.findByRole('button', { name: 'Skanuj foldery' }));
     await osoba.click(await screen.findByRole('button', { name: 'Zaznacz wszystkie nowe' }));
@@ -174,7 +190,7 @@ describe('Import projektów z dysku', () => {
     const [kandydat] = przygotujKandydatow([repo('Ogarniacz')], { projekty: [], polaczeniaRepozytoriow: [] });
     await repozytorium.wykonajOperacjeRepozytorium({ rodzaj: 'zapisz', oczekiwanaWersja: null, rekord: polaczenieZKandydata(kandydat, 'p1', 'r1', zapisano) });
     await osoba.click(screen.getByRole('button', { name: 'Importuj zaznaczone (2)' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('task-management-platform: nazwa, adres lub ścieżka wygląda jak sekret');
+    expect(await screen.findByRole('alert')).toHaveTextContent('sk-przykladowa-nazwa-klucza: nazwa, adres lub ścieżka wygląda jak sekret');
     expect((await repozytorium.pobierzProjekty()).map((rekord) => rekord.id)).toEqual(['p1']);
   });
 });
