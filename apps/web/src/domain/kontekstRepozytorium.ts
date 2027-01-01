@@ -41,14 +41,14 @@ export type OperacjaRepozytorium =
 // „sk-…” blokujemy zawsze, poza zwykłą nazwą: jest dalszą częścią zwykłego wyrazu, a po nim są same słowa i liczby (task-management-platform).
 // Wyraz musi być rozpoznany; każdy nieznany poprzednik (emoji, kod terminala, zapisany tekstem separator) oznacza możliwy klucz.
 function jestDalszaCzesciaWyrazu(przed: string): boolean {
-  // Wartość doklejona do opcji polecenia, np. „/p…”.
-  if (/(?:^|\s)\/[^\s/]*$/.test(przed)) return false;
+  // Wartość doklejona do jednoliterowej opcji, np. „/p…”. Dłuższy wyraz po ukośniku to ścieżka (/task-…), a „/a” może zaczynać nazwę ask-….
+  if (/(?:^|[^\p{L}\p{N}\p{M}._~:%/-])\/[b-z]$/iu.test(przed)) return false;
   let fragment = przed.split(/[\s/]/).at(-1) ?? '';
   // Adres może być zakodowany wielokrotnie: %C5%84 to litera, ale %0A, %250A i %5Cn to separatory.
   try { for (let i = 0; i < 3 && fragment.includes('%'); i += 1) fragment = decodeURIComponent(fragment); } catch { return false; }
   const wyraz = /(?:(?!\p{DI})\p{L}(?:(?!\p{DI})\p{M})*)+$/u.exec(fragment);
-  // Separator zapisany tekstem (\n, \x0a, \ufeff) albo resztka kodu terminala ([m, (B) też kończy się literą.
-  if (!wyraz || /(?:\\(?:[befnrtv]|x[0-9a-f]{2}|u[0-9a-f]{4})|\[[a-z])$/i.test(fragment) || /\([A-Z]$/.test(fragment)) return false;
+  // Separator zapisany tekstem (\n, `n, \x0a, \ufeff) albo resztka kodu terminala ([m, (B) też kończy się literą.
+  if (!wyraz || /(?:[\\`][befnrtv]|\\x[0-9a-f]{2}|\\u[0-9a-f]{4}|\[[b-z])$/i.test(fragment) || /\([A-Z]$/.test(fragment)) return false;
   const poprzednik = fragment.slice(0, wyraz.index);
   // Myślnik musi łączyć człony nazwy; na początku argumentu oznacza opcję, np. „-p…”.
   return poprzednik === '' || /[\p{L}\p{M}\p{N}][-_.]+$/u.test(poprzednik) || /[\\"'„”([:,`*#@>]$/.test(poprzednik);
