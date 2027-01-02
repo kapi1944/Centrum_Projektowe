@@ -70,6 +70,7 @@ Stan na 2026-12-31. Audyt obejmuje kod z `d77bd80` oraz zmiany CP-00.1–CP-00.4
 | Nieprzezroczyste powierzchnie | 🟢 | — |
 | Kafelki, ikony, kolory statusów, szybkie akcje, mało tekstu | 🟡 | Kafelków i ikon na karcie projektu, kolorów etapów, zadań i CI, zwijania długich sekcji |
 | Paski postępu, schematy blokowe, widok zależności | ⚪ | Komponentów i zapisanych zależności |
+| Hybryda wyglądu, gęstości, podświetlenia, pasek zasobów, profile | ❔ | Kierunek przyjęty 2027-01-02, szczegóły otwarte: [runda 2](../ankiety/decyzje/runda-2.md) |
 
 ## Znane usterki
 
@@ -99,7 +100,7 @@ Usterki 1–4 naprawił CP-01. Wzorzec `sk-` z usterki 5 zawęża CP-01.1 (R3), 
 | Etap | Wynik | Ryzyko | Zależy od |
 | --- | --- | --- | --- |
 | CP-01 ✅ | Naprawione usterki 1–4, przywracanie z archiwum; `npm audit` bez zgłoszeń | R2 | — |
-| CP-02 | Karta projektu w kafelkach, ikony, jednolite kolory, pasek postępu z ukończonych zadań | R2 | projekt ekranu do akceptacji |
+| CP-02 | Karta projektu w kafelkach, ikony, jednolite kolory, pasek postępu z ukończonych zadań | R2 | wybrana makieta (kroki poniżej) |
 | CP-03 | Zapis planów, zależności, kryteriów, zgód i przebiegów (IndexedDB v9, kopia v6) | R3 | kierunek przyjęty 2026-12-31; zlecenie etapu |
 | CP-04 | Ekran planu: schemat blokowy etapów, bramki, zatwierdzanie | R2 | CP-02, CP-03 |
 | CP-05 | „Kopiuj instrukcję etapu” dla Claude lub Codexa i wczytanie wyniku; pełny obieg z ręcznym uruchomieniem | R2 | CP-04 |
@@ -125,5 +126,25 @@ flowchart LR
   CP06[CP-06 zadania agentów]
   CP10[CP-10 mapa commitów]
 ```
+
+### Projekt wyglądu przed CP-02
+
+Kierunek i otwarte pytania są w [rundzie 2](../ankiety/decyzje/runda-2.md). Nazwy D03–D08 z rozmów projektowych to kroki jednego etapu, nie nowa numeracja Centrum.
+
+| Krok | Wynik | Kto zamyka |
+| --- | --- | --- |
+| D03 | 4 hybrydy i 2 eksperymenty na tych samych danych demo | agent |
+| D04 | Wybrany kierunek | użytkownik |
+| D05 | Kolory, wykończenie, gęstości, stany podświetlenia, ruch | użytkownik |
+| D06 | Klikalny prototyp, kontrast i pomiar wydajności | agent, potem użytkownik |
+| D07 | Wdrożenie, czyli CP-02 | zwykła procedura R2 |
+| D08 | Wspólne komponenty | po Decision Flow 004 i drugim użyciu |
+
+CP-02 obejmuje kartę projektu, kolory, gęstości i zasady ruchu. Przyjęte kierunki bez etapu (propozycje, niezlecone):
+
+| Propozycja | Wynik | Ryzyko | Zależy od |
+| --- | --- | --- | --- |
+| CP-13 | Pasek zasobów i panel diagnostyczny; Hub czyta CPU, RAM, GPU i VRAM, niczego nie kończy | R2 | CP-02 |
+| CP-14 | Profile, włączanie modułów i ich wygaszanie | R3, jeśli zapis trafi do IndexedDB | CP-02, CP-03, Decision Flow 004, znaczenie „wyłączenia” |
 
 **Równolegle od razu:** CP-02 (projekt ekranu) i CP-10, po ustaleniu rozłącznych plików w rezerwacjach. CP-03 idzie osobno, bo zajmuje schemat danych. CP-02 i CP-10 nie powinny jednocześnie zmieniać `shared/style.css`.

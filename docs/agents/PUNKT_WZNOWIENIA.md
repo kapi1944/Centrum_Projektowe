@@ -3,7 +3,7 @@
 Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu` albo koordynator etapu. Historię ma Git, a stan zadań `npm run zadania -- przeglad`.
 
 ## Data i SHA
-2026-12-31. Centrum: `main` po scaleniu CP-01 i CP-06 (PR 15 i 16). [Osobisty_Copilot](https://github.com/kapi1944/Osobisty_Copilot): bez zmian od `9d24387`.
+2027-01-02. Centrum: kod bez zmian od `4d71fc3` (CP-01 i CP-06, PR 15–17); doszła dokumentacja decyzji rundy 2. [Osobisty_Copilot](https://github.com/kapi1944/Osobisty_Copilot): bez zmian od `9d24387`.
 
 ## Gdzie jesteśmy
 - CP-00 (stan operacyjny) wykonany: zasady agentów i rejestr zadań, odporny launcher, automatyczne kopie, import projektów ze skanu dysku.
@@ -12,6 +12,7 @@ Jedna aktualna wersja; nadpisuje ją skill `/pakiet-kontekstu` albo koordynator 
 - CP-01.1 (R3, węższy wzorzec `sk-` w filtrze sekretów) gotowy na gałęzi `claude/CP-01.1-wzorzec-sk`; czeka na recenzję Codexa. Do scalenia nazwy typu `task-management-platform` nadal są uznawane za możliwy sekret.
 - CP-06 wykonany: ekran „Zadania agentów” (`/agenci`). Nie czyta repozytoriów z `alternates`, dowiązaniami w `.git` lub formatem `reftable`; nie rozpoznaje mapowanego dysku sieciowego.
 - Reguła „Ochrona main” włączona: wymagany PR i zielone `quality`.
+- Kierunek wyglądu i granice projektów zapisane w [rundzie 2](../ankiety/decyzje/runda-2.md). Raport D01–D02 i plansze A–P leżą poza repozytorium, w `Documents/ChatGPT/Centrum Projektowe`.
 - Copilot: plan 00–03 wykonany; czeka na próbę na prawdziwych produktach. Własne 22 kryteria są tylko lokalnie w `dane/kryteria.local.json`.
 
 ## Zweryfikowane (z dowodem)
@@ -44,12 +45,14 @@ Testy automatyczne: Hub 43, web 376, lint, typy i build.
 - 2026-12-29: model oceny Copilota i reguły bramek P5 przyjęte. Nie obejmuje to zapisu danych ani ekranu bramek.
 - 2026-12-31: zasady współpracy agentów 1–6 z rozszerzeniami przyjęte; cel: stan operacyjny, potem docelowo funkcjonalny.
 - 2026-12-31, decyzje 1A–5A: reguła `main` bez dodatkowej akceptacji; plany w rozszerzonej IndexedDB (v9, stare dane zostają); zawężony wzorzec `sk-`; prywatny GitHub przez zalogowane `gh`, bez tokenu w aplikacji; center.komodrop.pl po CP-05. Zlecone były tylko CP-01 i CP-06.
+- 2027-01-02, [runda 2](../ankiety/decyzje/runda-2.md): hybryda wyglądu M+E+N+P+I bez hologramów, ciepła zieleń i pomarańcz, trzy gęstości; Centrum jako narzędzie wewnętrzne, audio i Academy poza nim. Nic z tego nie jest zleceniem wdrożenia.
 
 ## Otwarte decyzje
+- **Decision Flow 004:** niezależność aplikacji i modułów. Pytania zadawać po jednym, z wariantami ABCD i wizualizacją; kolejka jest w rundzie 2.
 - Zlecenie kolejnych etapów. CP-03 i CP-07 mają ryzyko R3.
 - Dawny tekst typu „hasło: …” nadal wstrzymuje kopie do czasu jego zmiany; decyzja 3A objęła tylko wzorzec `sk-`.
 - Hosting center.komodrop.pl (CP-11), po CP-05.
 - Stare scalone gałęzie usuwa użytkownik; strażnik blokuje agenta.
 
 ## Następny krok (propozycja)
-Recenzja i scalenie CP-01.1. Potem projekt ekranu CP-02 do akceptacji, równolegle CP-10 (mapa commitów); potem CP-03.
+Odpowiedź na Decision Flow 004, potem pozostałe pytania przed makietami (S6, liczba makiet) i runda makiet do CP-02. Niezależnie: recenzja CP-01.1 (Codex, a przy wyczerpanym limicie użytkownik) i CP-10 (mapa commitów); potem CP-03.
