@@ -138,13 +138,13 @@ Kierunek i otwarte pytania są w [rundzie 2](../ankiety/decyzje/runda-2.md). Naz
 | D05 | Kolory, wykończenie, gęstości, stany podświetlenia, ruch | użytkownik |
 | D06 | Klikalny prototyp, kontrast i pomiar wydajności | agent, potem użytkownik |
 | D07 | Wdrożenie, czyli CP-02 | zwykła procedura R2 |
-| D08 | Wspólne komponenty | po Decision Flow 004 i drugim użyciu |
+| D08 | Wspólne komponenty | przy drugim użyciu w innym projekcie |
 
 CP-02 obejmuje kartę projektu, kolory, gęstości i zasady ruchu. Przyjęte kierunki bez etapu (propozycje, niezlecone):
 
 | Propozycja | Wynik | Ryzyko | Zależy od |
 | --- | --- | --- | --- |
 | CP-13 | Pasek zasobów i panel diagnostyczny; Hub czyta CPU, RAM, GPU i VRAM, niczego nie kończy | R2 | CP-02 |
-| CP-14 | Profile, włączanie modułów i ich wygaszanie | R3, jeśli zapis trafi do IndexedDB | CP-02, CP-03, Decision Flow 004, znaczenie „wyłączenia” |
+| CP-14 | Profile, włączanie modułów i ich wygaszanie | R3, jeśli zapis trafi do IndexedDB | CP-02, CP-03, Decision Flow 005 |
 
 **Równolegle od razu:** CP-02 (projekt ekranu) i CP-10, po ustaleniu rozłącznych plików w rezerwacjach. CP-03 idzie osobno, bo zajmuje schemat danych. CP-02 i CP-10 nie powinny jednocześnie zmieniać `shared/style.css`.

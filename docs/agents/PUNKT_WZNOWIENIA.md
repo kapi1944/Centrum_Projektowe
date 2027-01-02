@@ -45,14 +45,14 @@ Testy automatyczne: Hub 43, web 376, lint, typy i build.
 - 2026-12-29: model oceny Copilota i reguły bramek P5 przyjęte. Nie obejmuje to zapisu danych ani ekranu bramek.
 - 2026-12-31: zasady współpracy agentów 1–6 z rozszerzeniami przyjęte; cel: stan operacyjny, potem docelowo funkcjonalny.
 - 2026-12-31, decyzje 1A–5A: reguła `main` bez dodatkowej akceptacji; plany w rozszerzonej IndexedDB (v9, stare dane zostają); zawężony wzorzec `sk-`; prywatny GitHub przez zalogowane `gh`, bez tokenu w aplikacji; center.komodrop.pl po CP-05. Zlecone były tylko CP-01 i CP-06.
-- 2027-01-02, [runda 2](../ankiety/decyzje/runda-2.md): hybryda wyglądu M+E+N+P+I bez hologramów, ciepła zieleń i pomarańcz, trzy gęstości; Centrum jako narzędzie wewnętrzne, audio i Academy poza nim. Nic z tego nie jest zleceniem wdrożenia.
+- 2027-01-02, [runda 2](../ankiety/decyzje/runda-2.md): hybryda wyglądu M+E+N+P+I bez hologramów, ciepła zieleń i pomarańcz, trzy gęstości; Centrum jako narzędzie wewnętrzne, audio i Academy poza nim. Decision Flow 004 D: moduły działają samodzielnie i mogą być osadzane w innych aplikacjach. Nic z tego nie jest zleceniem wdrożenia.
 
 ## Otwarte decyzje
-- **Decision Flow 004:** niezależność aplikacji i modułów. Pytania zadawać po jednym, z wariantami ABCD i wizualizacją; kolejka jest w rundzie 2.
+- **Decision Flow 005:** co robi wyłączenie modułu. Pytania zadawać po jednym, z wariantami ABCD i wizualizacją; kolejka jest w rundzie 2.
 - Zlecenie kolejnych etapów. CP-03 i CP-07 mają ryzyko R3.
 - Dawny tekst typu „hasło: …” nadal wstrzymuje kopie do czasu jego zmiany; decyzja 3A objęła tylko wzorzec `sk-`.
 - Hosting center.komodrop.pl (CP-11), po CP-05.
 - Stare scalone gałęzie usuwa użytkownik; strażnik blokuje agenta.
 
 ## Następny krok (propozycja)
-Odpowiedź na Decision Flow 004, potem pozostałe pytania przed makietami (S6, liczba makiet) i runda makiet do CP-02. Niezależnie: recenzja CP-01.1 (Codex, a przy wyczerpanym limicie użytkownik) i CP-10 (mapa commitów); potem CP-03.
+Odpowiedź na Decision Flow 005, potem pozostałe pytania przed makietami (liczba makiet) i runda makiet do CP-02. Niezależnie: recenzja CP-01.1 (Codex, a przy wyczerpanym limicie użytkownik) i CP-10 (mapa commitów); potem CP-03.

@@ -32,8 +32,11 @@ D15 (zbieranie ustaleń zamiast promptów wdrożeniowych, gdy limit Codexa jest 
 | D17, D20 (Decision Flow 001 D, 003 D) | Grupa hybrydowa, technologiczno-kreatywna; struktura skalowalna | Rejestr projektów nie zakłada zamkniętej listy marek |
 | D18 | Centrum jest narzędziem wewnętrznym, nie marką nadrzędną | Nie pojawia się wśród marek. [Księga marki](https://github.com/kapi1944/KOMODROP) ma sześć projektów: Studio, Store, Academy, Films, Code, Webs |
 | D19 (Decision Flow 002 B) | KOMODROP GROUP, nazwa preferowana, otwarta na alternatywy | Brak wpływu. Księga używa dziś „Grupa Komodrop” |
-| D21 | Narzędzia projektowane osobno dla każdego projektu, jako moduły do podłączania i wyłączania | Zależy od Decision Flow 004 |
+| D21 | Narzędzia projektowane osobno dla każdego projektu, jako moduły do podłączania i wyłączania | Sposób łączenia określa Decision Flow 004 |
+| Decision Flow 004 D (2027-01-02) | Moduł działa samodzielnie i może być osadzony w innej aplikacji | Centrum pozostaje osobnym narzędziem wewnętrznym; z innymi aplikacjami łączy je kontrakt danych ([ADR 0006](../../adr/0006-integration-sdk.md)) |
 | D22 | Powiązane produkty audio to osobny projekt | Poza zakresem |
+
+Do Decision Flow 004 agent zarekomendował ograniczenie: moduł przygotowuje się do osadzania dopiero, gdy potrzebują go dwa projekty, a launcher może powstać później. Użytkownik wybrał wariant D bez odniesienia się do tego ograniczenia, więc jest to zasada robocza, nie decyzja. Sposób techniczny osadzania (pakiet, osobne okno, ramka) pozostaje otwarty i wymaga ADR przed pierwszym użyciem.
 
 ## Odnalezione materiały
 
@@ -69,15 +72,14 @@ Kolejność według tego, co blokuje najwięcej.
 
 | Nr | Pytanie | Blokuje | Rekomendacja |
 | --- | --- | --- | --- |
-| **P11** | Decision Flow 004: niezależność aplikacji i modułów | architekturę modułów, CP-12, P7 | **następne pytanie** |
-| S6 | Co robi wyłączenie modułu: gasi światło, wstrzymuje odświeżanie, zatrzymuje proces czy zwalnia zasoby | D11, P5 | Cztery osobne stany; samo wygaszenie nigdy nie zatrzymuje pracy agenta |
+| **S6** | **Następne pytanie, Decision Flow 005:** co robi wyłączenie modułu: gasi światło, wstrzymuje odświeżanie, zatrzymuje proces czy zwalnia zasoby | D11, P5, CP-14 | Dwie osobne akcje: „Wygaś” i „Wyłącz”; samo wygaszenie nigdy nie zatrzymuje pracy agenta |
 | P2, S1 | Liczba makiet: 4+2 czy 4+4 | rundę makiet | 4+2 (D10); późniejsze 4+4 padło przy narzędziach audio |
 | P1 | Ostateczna koncepcja | CP-02 | Wybrać po makietach. Transfer wskazuje H04 + X01 + X04 bez hologramów |
 | P3 | Dokładne kolory | CP-02 | Paletę transferu użyć w makietach, po poprawkach kontrastu poniżej |
 | P4 | Wykończenie: mat, satyna, metal | CP-02 | Satyna, metal tylko w akcentach |
 | P5 | Poziomy podświetlenia 100/75/40/15/0% | stany komponentów | Oddzielić jasność od stanu pracy; ostrzeżenia nigdy nie gasną |
 | P6 | Progi oszczędzania zasobów | D5, D7 | Nie tylko RAM; nigdy nie kończyć obcych procesów |
-| P7 | Wspólne biblioteki ekosystemu | podział pakietów | Po P11; współdzielić dopiero to, czego używają dwa projekty |
+| P7 | Wspólne biblioteki ekosystemu | podział pakietów | Osobne biblioteki zamiast jednej wspólnej aplikacji; współdzielić dopiero to, czego używają dwa projekty |
 | P8 | Modułowa telemetria Centrum | — | Odłożyć: najpierw panel z D7 i mapa z D8 |
 | P9 | Funkcje Razer Stream Controller | CP-12 | Specyfikacja po CP-05 |
 | P10 | Podział makiet między subagentów A–F | rundę makiet | Uprościć: audyt już jest w raporcie D01; zasady agentów 1–6 bez zmian |
@@ -124,4 +126,4 @@ Największa zmiana względem obecnej aplikacji to akcent: dziś 39–41° (żó�
 
 ## Punkt kontynuacji
 
-Ostatnia decyzja: Decision Flow 003, wariant D. Następne pytanie: **Decision Flow 004, niezależność aplikacji i modułów**. Oryginalne warianty ABCD nie zachowały się, więc są sformułowane na nowo.
+Ostatnia decyzja: Decision Flow 004, wariant D (samodzielnie i w środku). Oryginalne warianty tego pytania nie zachowały się, więc użytkownik wybierał ze sformułowanych na nowo. Następne pytanie: **Decision Flow 005, znaczenie wyłączenia modułu (S6)**.
